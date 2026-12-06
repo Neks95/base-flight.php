@@ -27,4 +27,17 @@ $router->group('', function(Router $router) use ($app) {
 		$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
 	});
 	
+	$router->get('/livres', function () {
+    $db = Flight::db();
+
+    $sql = 'SELECT id, titre, auteur, isbn, exemplaires_totaux, exemplaires_disponibles, cree_le
+            FROM livres
+            ORDER BY id DESC';
+    $livres = $db->query($sql)->fetchAll();
+
+    Flight::json([
+        'total' => count($livres),
+        'livres' => $livres,
+    ]);
+});
 }, [ SecurityHeadersMiddleware::class ]);
