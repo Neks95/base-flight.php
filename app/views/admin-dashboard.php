@@ -1,23 +1,20 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tableau de bord</title>
-</head>
-<body>
-    <main>
-        <h1>Tableau de bord administrateur</h1>
-        <p>Bonjour, <?= htmlspecialchars($user_name, ENT_QUOTES, 'UTF-8') ?>.</p>
-        <nav>
-            <ul>
-                <li><a href="/livres">Voir la liste des livres</a></li>
-                <li><a href="/admin/utilisateurs">Voir la liste des utilisateurs</a></li>
-            </ul>
-        </nav>
-        <form action="/logout" method="post">
-            <button type="submit">Se déconnecter</button>
-        </form>
-    </main>
-</body>
-</html>
+<div class="mb-4">
+    <h1 class="h2">Administration</h1>
+    <p class="text-secondary">Espace réservé à l’administrateur de TaxiBrousse.</p>
+</div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h5">Trajets</h2>
+            <p>Consulter les itinéraires et leurs réservations.</p>
+            <a class="btn btn-outline-primary" href="/trajets">Voir les trajets</a>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h5">Comptes et rôles</h2>
+            <p>Consulter les employés, gestionnaires et administrateurs.</p>
+            <a class="btn btn-outline-primary" href="/admin/utilisateurs">Voir les utilisateurs</a>
+        </div></div>
+    </div>
+</div>

@@ -1,0 +1,36 @@
+body {
+    background-color: #f6f8fb;
+    color: #212529;
+}
+
+.navbar-brand {
+    letter-spacing: .02em;
+}
+
+.card {
+    border: 0;
+    box-shadow: 0 .125rem .5rem rgba(33, 37, 41, .06);
+}
+
+.table > :not(caption) > * > * {
+    vertical-align: middle;
+}
+
+.empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    border: 1px dashed #adb5bd;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.price {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .table {
+        font-size: .875rem;
+    }
+}

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\models;
 
 use InvalidArgumentException;
 use PDO;
 
-class MembreModel
+class UtilisateurModel
 {
     private PDO $db;
 
@@ -17,8 +19,8 @@ class MembreModel
     public function getAll(): array
     {
         $stmt = $this->db->query(
-            'SELECT id, nom_complet, email, telephone, role, inscrit_le
-             FROM membres
+            'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le
+             FROM utilisateurs
              ORDER BY id DESC'
         );
 
@@ -28,24 +30,24 @@ class MembreModel
     public function getById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, nom_complet, email, telephone, role, inscrit_le
-             FROM membres
+            'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le
+             FROM utilisateurs
              WHERE id = :id
              LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
-        $membre = $stmt->fetch(PDO::FETCH_ASSOC);
+        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $membre === false ? null : $membre;
+        return $utilisateur === false ? null : $utilisateur;
     }
 
     public function resetPassword(int $id, string $newPassword): bool
     {
         if (strlen($newPassword) < 8) {
-            throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caracteres.');
+            throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caractères.');
         }
 
-        $stmt = $this->db->prepare('UPDATE membres SET password = :password WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE utilisateurs SET password = :password WHERE id = :id');
         $stmt->execute([
             'password' => password_hash($newPassword, PASSWORD_DEFAULT),
             'id' => $id,

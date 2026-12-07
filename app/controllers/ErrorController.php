@@ -8,9 +8,26 @@ use Flight;
 
 class ErrorController
 {
-    public static function notFound(string $message = 'La page demandee est introuvable.'): void
+    public static function notFound(string $message = 'La page demandée est introuvable.'): void
     {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        $data = [
+            'page_title' => 'Page introuvable',
+            'message' => $message,
+            'user_name' => $_SESSION['user_name'] ?? null,
+            'user_role' => $_SESSION['user_role'] ?? null,
+            'csrf_token' => $_SESSION['csrf_token'],
+            'flash' => [],
+        ];
+
         Flight::response()->status(404);
-        Flight::render('404', ['message' => $message]);
+        $content = Flight::view()->fetch('404', $data);
+        Flight::render('layout', array_merge($data, ['content' => $content]));
     }
 }

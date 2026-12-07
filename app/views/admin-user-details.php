@@ -1,29 +1,14 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Fiche utilisateur</title>
-</head>
-<body>
-    <main>
-        <p><a href="/admin/utilisateurs">Retour à la liste des utilisateurs</a></p>
-        <h1>Fiche utilisateur</h1>
-        <dl>
-            <dt>Nom complet</dt>
-            <dd><?= htmlspecialchars($membre['nom_complet'], ENT_QUOTES, 'UTF-8') ?></dd>
-            <dt>Adresse e-mail</dt>
-            <dd><?= htmlspecialchars($membre['email'], ENT_QUOTES, 'UTF-8') ?></dd>
-            <dt>Téléphone</dt>
-            <dd><?= htmlspecialchars($membre['telephone'] ?? 'Non renseigné', ENT_QUOTES, 'UTF-8') ?></dd>
-            <dt>Rôle</dt>
-            <dd><?= htmlspecialchars($membre['role'], ENT_QUOTES, 'UTF-8') ?></dd>
-            <dt>Date d'inscription</dt>
-            <dd><?= htmlspecialchars($membre['inscrit_le'], ENT_QUOTES, 'UTF-8') ?></dd>
+<a class="btn btn-link px-0 mb-3" href="/admin/utilisateurs">← Retour aux utilisateurs</a>
+<div class="card">
+    <div class="card-body">
+        <h1 class="h3">Fiche utilisateur</h1>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Nom complet</dt><dd class="col-sm-8"><?= htmlspecialchars($utilisateur['nom_complet'], ENT_QUOTES, 'UTF-8') ?></dd>
+            <dt class="col-sm-4">Adresse e-mail</dt><dd class="col-sm-8"><?= htmlspecialchars($utilisateur['email'], ENT_QUOTES, 'UTF-8') ?></dd>
+            <dt class="col-sm-4">Téléphone</dt><dd class="col-sm-8"><?= htmlspecialchars($utilisateur['telephone'] ?? 'Non renseigné', ENT_QUOTES, 'UTF-8') ?></dd>
+            <dt class="col-sm-4">Rôle</dt><dd class="col-sm-8"><?= htmlspecialchars($utilisateur['role'], ENT_QUOTES, 'UTF-8') ?></dd>
+            <dt class="col-sm-4">Notifications e-mail</dt><dd class="col-sm-8"><?= !empty($utilisateur['notifications_email']) ? 'Activées' : 'Désactivées' ?></dd>
+            <dt class="col-sm-4">Date d’inscription</dt><dd class="col-sm-8"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($utilisateur['inscrit_le'])), ENT_QUOTES, 'UTF-8') ?></dd>
         </dl>
-        <form action="/logout" method="post">
-            <button type="submit">Se déconnecter</button>
-        </form>
-    </main>
-</body>
-</html>
+    </div>
+</div>
