@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS membres (
     nom_complet TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     telephone TEXT,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'utilisateur' CHECK (role IN ('visiteur', 'utilisateur', 'gestionnaire', 'administrateur')),
     inscrit_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -37,9 +39,3 @@ INSERT INTO livres (titre, auteur, isbn, exemplaires_totaux, exemplaires_disponi
     ('Le Petit Prince', 'Antoine de Saint-Exupéry', '9782070612758', 3, 2),
     ('L''Étranger', 'Albert Camus', '9782070360024', 2, 2);
 
-INSERT INTO membres (nom_complet, email, telephone) VALUES
-    ('Aina Rakoto', 'aina@example.com', '+261340000001'),
-    ('Tiana Randria', 'tiana@example.com', '+261340000002');
-
-INSERT INTO emprunts (livre_id, membre_id, date_retour_prevue) VALUES
-    (1, 1, datetime('now', '+14 days'));
