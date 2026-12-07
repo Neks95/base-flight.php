@@ -11,6 +11,9 @@ $statuts = [
         <h1 class="h2 mb-1">Trajets taxi-brousse</h1>
         <p class="text-secondary mb-0">Consultez les départs, les tarifs et les places disponibles.</p>
     </div>
+    <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
+        <a class="btn btn-primary" href="/trajets/nouveau">Nouveau trajet</a>
+    <?php endif; ?>
 </div>
 
 <?php if (empty($trajets)): ?>

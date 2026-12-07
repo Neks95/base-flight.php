@@ -18,7 +18,15 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
         </h1>
         <p class="text-secondary mb-0">Départ le <?= htmlspecialchars(date('d/m/Y à H:i', strtotime($trajet['date_depart'])), ENT_QUOTES, 'UTF-8') ?></p>
     </div>
-    <span class="badge <?= $statut[1] ?> fs-6"><?= htmlspecialchars($statut[0], ENT_QUOTES, 'UTF-8') ?></span>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge <?= $statut[1] ?> fs-6"><?= htmlspecialchars($statut[0], ENT_QUOTES, 'UTF-8') ?></span>
+        <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
+            <a class="btn btn-outline-primary btn-sm" href="/trajets/<?= (int) $trajet['id'] ?>/modifier">Modifier</a>
+        <?php endif; ?>
+        <?php if (!empty($user_name) && $trajet['statut'] === 'programme' && strtotime($trajet['date_depart']) >= time() && (int) $trajet['places_disponibles'] > 0): ?>
+            <a class="btn btn-primary btn-sm" href="/reservations/nouvelle?trajet_id=<?= (int) $trajet['id'] ?>">Réserver</a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="row g-4">
@@ -63,7 +71,7 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
             <div class="card">
                 <div class="table-responsive">
                     <table class="table mb-0">
-                        <thead class="table-light"><tr><th>Référence</th><th>Client</th><th>Places</th><th>Montant</th><th>Statut</th></tr></thead>
+                        <thead class="table-light"><tr><th>Référence</th><th>Client</th><th>Places</th><th>Montant</th><th>Statut</th><?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?><th><span class="visually-hidden">Action</span></th><?php endif; ?></tr></thead>
                         <tbody>
                         <?php foreach ($reservations as $reservation): ?>
                             <tr>
@@ -72,6 +80,9 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
                                 <td><?= (int) $reservation['nombre_places'] ?></td>
                                 <td><?= number_format((int) $reservation['montant_total'], 0, ',', ' ') ?> Ar</td>
                                 <td><?= htmlspecialchars($statutsReservation[$reservation['statut']] ?? $reservation['statut'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
+                                    <td><a class="btn btn-sm btn-outline-primary" href="/reservations/<?= (int) $reservation['id'] ?>/modifier">Modifier</a></td>
+                                <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>

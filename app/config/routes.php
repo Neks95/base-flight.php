@@ -2,7 +2,9 @@
 
 use app\controllers\AdminController;
 use app\controllers\AuthController;
+use app\controllers\ClientController;
 use app\controllers\ErrorController;
+use app\controllers\ReservationController;
 use app\controllers\TrajetController;
 use app\models\TrajetModel;
 use flight\Engine;
@@ -35,7 +37,18 @@ $router->group('', function (Router $router) use ($app) {
     });
 
     $router->get('/trajets', [TrajetController::class, 'index']);
+    $router->get('/trajets/nouveau', [TrajetController::class, 'create']);
+    $router->post('/trajets', [TrajetController::class, 'store']);
     $router->get('/trajets/@id:[0-9]+', [TrajetController::class, 'show']);
+    $router->get('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'edit']);
+    $router->post('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'update']);
+
+    $router->get('/reservations', [ReservationController::class, 'index']);
+    $router->get('/reservations/nouvelle', [ReservationController::class, 'create']);
+    $router->post('/reservations', [ReservationController::class, 'store']);
+    $router->get('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'edit']);
+    $router->post('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'update']);
+    $router->get('/clients', [ClientController::class, 'index']);
 
     $router->get('/admin', [AdminController::class, 'dashboard']);
     $router->get('/admin/utilisateurs', [AdminController::class, 'users']);
