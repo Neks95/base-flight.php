@@ -12,7 +12,7 @@ class SeedCommand extends AbstractBaseCommand
 {
     public function __construct(array $config)
     {
-        parent::__construct('seed', 'Creates the initial administrator and manager accounts.', $config);
+        parent::__construct('seed', 'Crée le schéma SQLite et insère les données de démonstration.', $config);
     }
 
     public function execute(): void
@@ -21,7 +21,7 @@ class SeedCommand extends AbstractBaseCommand
         $filePath = $this->config['database']['file_path'] ?? null;
 
         if (!is_string($filePath) || $filePath === '') {
-            $io->error('Set database.file_path in app/config/config.php first.', true);
+            $io->error('Configurez database.file_path dans app/config/config.php.', true);
             return;
         }
 
@@ -33,37 +33,25 @@ class SeedCommand extends AbstractBaseCommand
 
             $db = new PDO('sqlite:' . $filePath);
             $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $tableExists = $db->query(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'membres'"
-            )->fetchColumn() !== false;
+            $db->exec('PRAGMA foreign_keys = ON');
+            $db->exec('PRAGMA busy_timeout = 5000');
 
-            if (!$tableExists) {
-                $schema = file_get_contents($this->projectRoot . '/database/schema.sql');
-                if ($schema === false) {
-                    throw new PDOException('Schema file not found.');
+            foreach (['schema.sql', 'seed.sql'] as $file) {
+                $sql = file_get_contents($this->projectRoot . '/database/' . $file);
+                if ($sql === false) {
+                    throw new PDOException('Fichier SQL introuvable : ' . $file);
                 }
-                $db->exec($schema);
-            } else {
-                $columns = $db->query('PRAGMA table_info(membres)')->fetchAll(PDO::FETCH_COLUMN, 1);
-                $legacyPasswordHash = '$2y$10$igUDcKdJJSPYXoE86fRoJu6OwtiSIn30VK3V4Ouu0kwshOTO8oNCi';
-
-                if (!in_array('password', $columns, true)) {
-                    $db->exec("ALTER TABLE membres ADD COLUMN password TEXT NOT NULL DEFAULT '{$legacyPasswordHash}'");
-                }
-                if (!in_array('role', $columns, true)) {
-                    $db->exec("ALTER TABLE membres ADD COLUMN role TEXT NOT NULL DEFAULT 'utilisateur'");
-                }
+                $db->exec($sql);
             }
 
-            $db->query('SELECT id, nom_complet, email, password, role FROM membres LIMIT 0');
-            require_once $this->projectRoot . '/database/seeders/UserSeeder.php';
-            $seeder = new \database\seeders\UserSeeder($db);
-            $seeder->run();
+            $db->query('SELECT id FROM utilisateurs LIMIT 1')->fetch();
+            $db->query('SELECT id FROM trajets LIMIT 1')->fetch();
+            $db->query('SELECT id FROM reservations LIMIT 1')->fetch();
         } catch (PDOException $exception) {
-            $io->error('Unable to initialize or seed the SQLite database.', true);
+            $io->error('Impossible d’initialiser la base SQLite : ' . $exception->getMessage(), true);
             return;
         }
 
-        $io->ok('Initial administrator and manager accounts seeded.');
+        $io->ok('Base SQLite créée et données de démonstration insérées.', true);
     }
 }

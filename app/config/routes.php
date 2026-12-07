@@ -1,78 +1,75 @@
 <?php
 
-use app\controllers\AuthController;
 use app\controllers\AdminController;
+use app\controllers\AuthController;
+use app\controllers\ClientController;
+use app\controllers\DashboardController;
 use app\controllers\ErrorController;
-use app\controllers\LivreController;
-use app\controllers\ApiExampleController;
-use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\ProfileController;
+use app\controllers\ReservationController;
+use app\controllers\TrajetController;
+use app\models\TrajetModel;
 use flight\Engine;
 use flight\net\Router;
 
-/** 
- * @var Router $router 
+/**
+ * @var Router $router
  * @var Engine $app
  */
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function(Router $router) use ($app) {
-	$app->map('notFound', [ ErrorController::class, 'notFound' ]);
+$router->group('', function (Router $router) use ($app) {
+    $app->map('notFound', [ErrorController::class, 'notFound']);
 
-	$router->get('/', function() {
-		Flight::render('login');
-	});
+    $router->get('/', [AuthController::class, 'showLoginForm']);
+    $router->get('/login', [AuthController::class, 'showLoginForm']);
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->get('/inscription', [AuthController::class, 'showSignupForm']);
+    $router->post('/inscription', [AuthController::class, 'signup']);
+    $router->post('/logout', [AuthController::class, 'logout']);
 
-	$router->get('/login', [ AuthController::class, 'showLoginForm' ]);
-	$router->post('/login', [ AuthController::class, 'login' ]);
-	$router->get('/inscription', [ AuthController::class, 'showSignupForm' ]);
-	$router->post('/inscription', [ AuthController::class, 'signup' ]);
-	$router->post('/logout', [ AuthController::class, 'logout' ]);
-	$router->get('/admin', [ AdminController::class, 'dashboard' ]);
-	$router->get('/admin/utilisateurs', [ AdminController::class, 'users' ]);
-	$router->get('/admin/utilisateurs/@id:[0-9]+', [ AdminController::class, 'showUser' ]);
+    $router->get('/accueil', function () use ($app) {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        $app->redirect(empty($_SESSION['user_id']) ? '/login' : '/trajets');
+    });
 
-	$router->get('/accueil', function() use ($app) {
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
-		if (empty($_SESSION['user_id'])) {
-			$app->redirect('/');
-			return;
-		}
-		Flight::render('home', [
-			'user_name' => $_SESSION['user_name'] ?? '',
-			'user_role' => $_SESSION['user_role'] ?? 'utilisateur',
-		]);
-	});
+    $router->get('/visiter', function () use ($app) {
+        $app->redirect('/trajets');
+    });
 
-	$router->get('/visiter', function() use ($app) {
-		$app->redirect('/livres');
-	});
+    $router->get('/trajets', [TrajetController::class, 'index']);
+    $router->get('/trajets/nouveau', [TrajetController::class, 'create']);
+    $router->post('/trajets', [TrajetController::class, 'store']);
+    $router->get('/trajets/@id:[0-9]+', [TrajetController::class, 'show']);
+    $router->get('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'edit']);
+    $router->post('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'update']);
+    $router->get('/trajets/@id:[0-9]+/supprimer', [TrajetController::class, 'confirmDelete']);
+    $router->post('/trajets/@id:[0-9]+/supprimer', [TrajetController::class, 'delete']);
 
-	$router->get('/livres', [ LivreController::class, 'index' ]);
-	$router->get('/livres/@id:[0-9]+', [ LivreController::class, 'show' ]);
+    $router->get('/reservations', [ReservationController::class, 'index']);
+    $router->get('/reservations/nouvelle', [ReservationController::class, 'create']);
+    $router->post('/reservations', [ReservationController::class, 'store']);
+    $router->get('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'edit']);
+    $router->post('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'update']);
+    $router->get('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'confirmDelete']);
+    $router->post('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'delete']);
+    $router->get('/clients', [ClientController::class, 'index']);
 
-	$router->get('/hello-world/@name', function($name) {
-		echo '<h1>Hello world! Oh hey '.$name.'!</h1>';
-	});
+    $router->get('/profil', [ProfileController::class, 'show']);
+    $router->post('/profil', [ProfileController::class, 'update']);
+    $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword']);
 
-	$router->group('/api', function() use ($router) {
-		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
-		$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
-		$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
-	});
+    $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
+    $router->get('/admin', [DashboardController::class, 'admin']);
+    $router->get('/admin/utilisateurs', [AdminController::class, 'users']);
+    $router->get('/admin/utilisateurs/@id:[0-9]+', [AdminController::class, 'showUser']);
 
-	$router->get('/api/livres', function () {
-		$db = Flight::db();
-		$sql = 'SELECT id, titre, auteur, isbn, exemplaires_totaux, exemplaires_disponibles, cree_le
-		        FROM livres
-		        ORDER BY id DESC';
-		$livres = $db->query($sql)->fetchAll();
-
-		Flight::json([
-			'total' => count($livres),
-			'livres' => $livres,
-		]);
-	});
-
-	});
+    $router->get('/api/trajets', function () {
+        $trajets = (new TrajetModel(Flight::db()))->getAll();
+        Flight::json([
+            'total' => count($trajets),
+            'trajets' => $trajets,
+        ]);
+    });
+});

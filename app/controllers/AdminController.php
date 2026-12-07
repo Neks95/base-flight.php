@@ -4,32 +4,21 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
-use app\models\MembreModel;
+use app\models\UtilisateurModel;
 use Flight;
 
-class AdminController
+class AdminController extends BaseController
 {
-    public function dashboard(): void
-    {
-        if (!$this->requireAdministrator()) {
-            return;
-        }
-
-        Flight::render('admin-dashboard', [
-            'user_name' => $_SESSION['user_name'] ?? '',
-        ]);
-    }
-
     public function users(): void
     {
         if (!$this->requireAdministrator()) {
             return;
         }
 
-        $membreModel = new MembreModel(Flight::db());
-        Flight::render('admin-users', [
-            'membres' => $membreModel->getAll(),
-            'user_name' => $_SESSION['user_name'] ?? '',
+        $utilisateurModel = new UtilisateurModel(Flight::db());
+        $this->render('admin-users', [
+            'page_title' => 'Utilisateurs',
+            'utilisateurs' => $utilisateurModel->getAll(),
         ]);
     }
 
@@ -39,35 +28,16 @@ class AdminController
             return;
         }
 
-        $membreModel = new MembreModel(Flight::db());
-        $membre = $membreModel->getById((int) $id);
-        if ($membre === null) {
-            ErrorController::notFound("L'utilisateur demande est introuvable.");
+        $utilisateurModel = new UtilisateurModel(Flight::db());
+        $utilisateur = $utilisateurModel->getById((int) $id);
+        if ($utilisateur === null) {
+            ErrorController::notFound("L'utilisateur demandé est introuvable.");
             return;
         }
 
-        Flight::render('admin-user-details', [
-            'membre' => $membre,
-            'user_name' => $_SESSION['user_name'] ?? '',
+        $this->render('admin-user-details', [
+            'page_title' => 'Fiche utilisateur',
+            'utilisateur' => $utilisateur,
         ]);
-    }
-
-    private function requireAdministrator(): bool
-    {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-
-        if (empty($_SESSION['user_id'])) {
-            Flight::app()->redirect('/');
-            return false;
-        }
-
-        if (($_SESSION['user_role'] ?? '') !== 'administrateur') {
-            Flight::app()->redirect('/livres');
-            return false;
-        }
-
-        return true;
     }
 }

@@ -4,3 +4,6 @@ app/config/config.php
 composer.lock
 .vagrant/
 .runway-creds.json
+database/*.sqlite
+app/log/
+app/cache/

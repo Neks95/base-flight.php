@@ -1,42 +1,66 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\controllers;
 
 use Flight;
 use PDO;
+use PDOException;
 
-class AuthController
+class AuthController extends BaseController
 {
     public function showLoginForm(): void
     {
-        Flight::render('login');
+        $this->render('login', ['page_title' => 'Connexion']);
     }
 
     public function showSignupForm(): void
     {
-        Flight::render('signup');
+        $this->render('signup', ['page_title' => 'Inscription']);
     }
 
     public function login(): void
     {
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
         $app = Flight::app();
         $data = $app->request()->data;
         $email = trim((string) ($data->email ?? ''));
         $password = (string) ($data->password ?? '');
 
         if ($email === '' || $password === '') {
-            Flight::render('login', ['error' => 'Renseignez votre adresse e-mail et votre mot de passe.']);
+            $this->render('login', [
+                'page_title' => 'Connexion',
+                'error' => 'Renseignez votre adresse e-mail et votre mot de passe.',
+                'old' => ['email' => $email],
+            ]);
             return;
         }
 
-        $stmt = $app->db()->prepare(
-            'SELECT id, nom_complet, email, password, role FROM membres WHERE email = :email LIMIT 1'
-        );
-        $stmt->execute(['email' => $email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            $stmt = $app->db()->prepare(
+                'SELECT id, nom_complet, email, password, role FROM utilisateurs WHERE email = :email LIMIT 1'
+            );
+            $stmt->execute(['email' => $email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $exception) {
+            $this->render('login', [
+                'page_title' => 'Connexion',
+                'error' => 'La connexion est temporairement indisponible. Veuillez réessayer.',
+                'old' => ['email' => $email],
+            ]);
+            return;
+        }
 
         if (!$user || !password_verify($password, (string) $user['password'])) {
-            Flight::render('login', ['error' => 'Adresse e-mail ou mot de passe incorrect.']);
+            $this->render('login', [
+                'page_title' => 'Connexion',
+                'error' => 'Adresse e-mail ou mot de passe incorrect.',
+                'old' => ['email' => $email],
+            ]);
             return;
         }
 
@@ -45,12 +69,17 @@ class AuthController
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['user_name'] = (string) $user['nom_complet'];
         $_SESSION['user_role'] = (string) $user['role'];
+        $this->addFlash('success', 'Bienvenue, ' . $user['nom_complet'] . ' !');
 
-        $app->redirect($user['role'] === 'administrateur' ? '/admin' : '/livres');
+        $app->redirect($user['role'] === 'administrateur' ? '/admin' : '/trajets');
     }
 
     public function signup(): void
     {
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
         $app = Flight::app();
         $data = $app->request()->data;
         $name = trim((string) ($data->nom_complet ?? ''));
@@ -58,55 +87,66 @@ class AuthController
         $telephone = trim((string) ($data->telephone ?? ''));
         $password = (string) ($data->password ?? '');
         $passwordConfirmation = (string) ($data->password_confirmation ?? '');
+        $old = ['nom_complet' => $name, 'email' => $email, 'telephone' => $telephone];
 
         if ($name === '' || $email === '' || $password === '') {
-            Flight::render('signup', ['error' => 'Le nom, l\'adresse e-mail et le mot de passe sont requis.']);
+            $this->renderSignupError('Le nom, l\'adresse e-mail et le mot de passe sont requis.', $old);
             return;
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            Flight::render('signup', ['error' => 'Saisissez une adresse e-mail valide.']);
+            $this->renderSignupError('Saisissez une adresse e-mail valide.', $old);
             return;
         }
         if (strlen($password) < 8) {
-            Flight::render('signup', ['error' => 'Le mot de passe doit contenir au moins 8 caracteres.']);
+            $this->renderSignupError('Le mot de passe doit contenir au moins 8 caractères.', $old);
             return;
         }
         if ($password !== $passwordConfirmation) {
-            Flight::render('signup', ['error' => 'Les deux mots de passe ne correspondent pas.']);
+            $this->renderSignupError('Les deux mots de passe ne correspondent pas.', $old);
             return;
         }
 
         $db = $app->db();
-        $exists = $db->prepare('SELECT id FROM membres WHERE email = :email LIMIT 1');
-        $exists->execute(['email' => $email]);
-        if ($exists->fetch(PDO::FETCH_ASSOC)) {
-            Flight::render('signup', ['error' => 'Cette adresse e-mail est deja utilisee.']);
+        try {
+            $exists = $db->prepare('SELECT id FROM utilisateurs WHERE email = :email LIMIT 1');
+            $exists->execute(['email' => $email]);
+            if ($exists->fetch(PDO::FETCH_ASSOC)) {
+                $this->renderSignupError('Cette adresse e-mail est déjà utilisée.', $old);
+                return;
+            }
+
+            $insert = $db->prepare(
+                'INSERT INTO utilisateurs (nom_complet, email, telephone, password, role)
+                 VALUES (:nom_complet, :email, :telephone, :password, :role)'
+            );
+            $insert->execute([
+                'nom_complet' => $name,
+                'email' => $email,
+                'telephone' => $telephone !== '' ? $telephone : null,
+                'password' => password_hash($password, PASSWORD_DEFAULT),
+                'role' => 'utilisateur',
+            ]);
+        } catch (PDOException $exception) {
+            $this->renderSignupError('L’inscription est temporairement indisponible. Veuillez réessayer.', $old);
             return;
         }
-
-        $insert = $db->prepare(
-            'INSERT INTO membres (nom_complet, email, telephone, password, role)
-             VALUES (:nom_complet, :email, :telephone, :password, :role)'
-        );
-        $insert->execute([
-            'nom_complet' => $name,
-            'email' => $email,
-            'telephone' => $telephone !== '' ? $telephone : null,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-            'role' => 'utilisateur',
-        ]);
 
         $this->startSession();
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $db->lastInsertId();
         $_SESSION['user_name'] = $name;
         $_SESSION['user_role'] = 'utilisateur';
+        $this->addFlash('success', 'Votre compte a été créé avec succès.');
 
-        $app->redirect('/livres');
+        $app->redirect('/trajets');
     }
 
     public function logout(): void
     {
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
         $this->startSession();
         $_SESSION = [];
 
@@ -116,13 +156,17 @@ class AuthController
         }
 
         session_destroy();
-        Flight::app()->redirect('/');
+        $this->startSession();
+        $this->addFlash('success', 'Vous êtes maintenant déconnecté.');
+        Flight::app()->redirect('/login');
     }
 
-    private function startSession(): void
+    private function renderSignupError(string $message, array $old): void
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
+        $this->render('signup', [
+            'page_title' => 'Inscription',
+            'error' => $message,
+            'old' => $old,
+        ]);
     }
 }
