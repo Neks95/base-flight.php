@@ -5,6 +5,7 @@ use app\controllers\AuthController;
 use app\controllers\ClientController;
 use app\controllers\DashboardController;
 use app\controllers\ErrorController;
+use app\controllers\ProfileController;
 use app\controllers\ReservationController;
 use app\controllers\TrajetController;
 use app\models\TrajetModel;
@@ -54,6 +55,10 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'confirmDelete']);
     $router->post('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'delete']);
     $router->get('/clients', [ClientController::class, 'index']);
+
+    $router->get('/profil', [ProfileController::class, 'show']);
+    $router->post('/profil', [ProfileController::class, 'update']);
+    $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword']);
 
     $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
     $router->get('/admin', [DashboardController::class, 'admin']);

@@ -36,6 +36,7 @@
                         <?= htmlspecialchars($user_name, ENT_QUOTES, 'UTF-8') ?>
                         <span class="badge text-bg-light"><?= htmlspecialchars($user_role ?? '', ENT_QUOTES, 'UTF-8') ?></span>
                     </span>
+                    <a class="btn btn-outline-light btn-sm" href="/profil">Mon profil</a>
                     <form action="/logout" method="post" class="m-0">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
                         <button type="submit" class="btn btn-outline-light btn-sm w-100">Se déconnecter</button>

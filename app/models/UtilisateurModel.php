@@ -41,6 +41,41 @@ class UtilisateurModel
         return $utilisateur === false ? null : $utilisateur;
     }
 
+    public function getWithPassword(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom_complet, email, telephone, password, role, notifications_email, inscrit_le
+             FROM utilisateurs WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute(['id' => $id]);
+        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $utilisateur === false ? null : $utilisateur;
+    }
+
+    public function emailExiste(string $email, int $exceptId): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM utilisateurs WHERE email = :email AND id != :id LIMIT 1');
+        $stmt->execute(['email' => $email, 'id' => $exceptId]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function updateProfile(int $id, array $data): bool
+    {
+        $data['id'] = $id;
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET
+                nom_complet = :nom_complet,
+                email = :email,
+                telephone = :telephone,
+                notifications_email = :notifications_email
+             WHERE id = :id'
+        );
+        $stmt->execute($data);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function resetPassword(int $id, string $newPassword): bool
     {
         if (strlen($newPassword) < 8) {
