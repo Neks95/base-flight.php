@@ -2,7 +2,7 @@
 
 Application web simple de gestion de taxi-brousse, construite avec **Flight PHP**, une architecture **MVC**, **SQLite** et **Bootstrap 5**.
 
-## Fonctionnalités du socle
+## Fonctionnalités
 
 - inscription, connexion et déconnexion avec mots de passe hachés ;
 - rôles visiteur, utilisateur, gestionnaire et administrateur ;
@@ -12,7 +12,7 @@ Application web simple de gestion de taxi-brousse, construite avec **Flight PHP*
 - création et modification des trajets par les gestionnaires et administrateurs ;
 - création des réservations par les employés, avec validation de la capacité ;
 - modification et suppression des réservations par les gestionnaires et administrateurs ;
-- suppression des trajets sans réservation après explicite ;
+- suppression des trajets sans réservation après confirmation explicite ;
 - conservation des trajets liés à des réservations, avec possibilité de les annuler ;
 - liste des clients alimentée lors des réservations ;
 - validation côté serveur, protection CSRF et redirection après enregistrement ;
@@ -20,6 +20,9 @@ Application web simple de gestion de taxi-brousse, construite avec **Flight PHP*
 - graphique des réservations des sept derniers jours et réservations récentes ;
 - modification du profil et des préférences de notification ;
 - changement d’e-mail ou de mot de passe avec vérification du mot de passe actuel ;
+- messages de succès et d’erreur après les actions ;
+- spinner et blocage du double envoi pendant la soumission des formulaires ;
+- états vides explicites et réservation désactivée si aucun trajet n’est disponible ;
 - gestion des comptes réservée à l’administrateur ;
 - page 404 et interface responsive Bootstrap.
 
@@ -83,3 +86,16 @@ sqlite3 database/database.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_che
 ```
 
 Les requêtes dynamiques utilisent des requêtes préparées PDO. Les clés étrangères SQLite sont activées à chaque connexion dans `app/config/services.php`.
+
+## Droits principaux
+
+| Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
+|---|:---:|:---:|:---:|:---:|
+| Consulter les trajets | Oui | Oui | Oui | Oui |
+| Créer une réservation | Non | Oui | Oui | Oui |
+| Modifier son profil | Non | Oui | Oui | Oui |
+| Gérer les trajets et réservations | Non | Non | Oui | Oui |
+| Voir le tableau de bord | Non | Non | Oui | Oui |
+| Gérer les comptes utilisateurs | Non | Non | Non | Oui |
+
+Les suppressions sont définitives et demandent une confirmation. Un trajet ayant des réservations ne peut pas être supprimé : son statut doit être passé à « Annulé » pour conserver l’historique.

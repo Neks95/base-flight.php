@@ -15,4 +15,4 @@
 - [x] Besoin 7 : suppression avec confirmation
 - [x] Besoin 8 : tableau de bord avec indicateurs et graphique
 - [x] Besoin 9 : profil, paramètres et changement de mot de passe
-- [ ] Besoin 10 : retours utilisateur, chargement et états vides
+- [x] Besoin 10 : retours utilisateur, chargement et états vides

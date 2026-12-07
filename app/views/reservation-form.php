@@ -11,7 +11,12 @@ $statuts = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée', 'annulee'
             <?php if (!empty($errors['global'])): ?>
                 <div class="alert alert-danger" role="alert"><?= htmlspecialchars($errors['global'], ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
-            <form action="<?= $action ?>" method="post">
+            <?php if (empty($trajets)): ?>
+                <div class="alert alert-warning" role="alert">
+                    <strong>Aucun trajet réservable.</strong> Les nouveaux trajets programmés avec des places disponibles apparaîtront ici.
+                </div>
+            <?php endif; ?>
+            <form action="<?= $action ?>" method="post" data-loading>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="mb-3">
                     <label for="trajet_id" class="form-label">Trajet *</label>
@@ -75,7 +80,7 @@ $statuts = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée', 'annulee'
                         <?php endif; ?>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary"><?= $reservation === null ? 'Créer la réservation' : 'Enregistrer les modifications' ?></button>
+                <button type="submit" class="btn btn-primary" <?= empty($trajets) ? 'disabled' : '' ?>><?= $reservation === null ? 'Créer la réservation' : 'Enregistrer les modifications' ?></button>
             </form>
         </div></div>
     </div>

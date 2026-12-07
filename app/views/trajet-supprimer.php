@@ -16,7 +16,7 @@
             <?php else: ?>
                 <div class="alert alert-danger" role="alert">Cette action est définitive. Le trajet ne pourra pas être restauré.</div>
                 <?php if (!empty($error)): ?><div class="alert alert-warning" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-                <form action="/trajets/<?= (int) $trajet['id'] ?>/supprimer" method="post">
+                <form action="/trajets/<?= (int) $trajet['id'] ?>/supprimer" method="post" data-loading>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" value="1" id="confirmation" name="confirmation" required>

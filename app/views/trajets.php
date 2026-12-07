@@ -19,7 +19,10 @@ $statuts = [
 <?php if (empty($trajets)): ?>
     <div class="empty-state">
         <h2 class="h5">Aucun trajet enregistré</h2>
-        <p class="text-secondary mb-0">Les prochains départs apparaîtront ici.</p>
+        <p class="text-secondary">Les prochains départs apparaîtront ici.</p>
+        <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
+            <a class="btn btn-primary" href="/trajets/nouveau">Créer le premier trajet</a>
+        <?php endif; ?>
     </div>
 <?php else: ?>
     <div class="card">

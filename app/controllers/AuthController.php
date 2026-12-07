@@ -6,6 +6,7 @@ namespace app\controllers;
 
 use Flight;
 use PDO;
+use PDOException;
 
 class AuthController extends BaseController
 {
@@ -39,11 +40,20 @@ class AuthController extends BaseController
             return;
         }
 
-        $stmt = $app->db()->prepare(
-            'SELECT id, nom_complet, email, password, role FROM utilisateurs WHERE email = :email LIMIT 1'
-        );
-        $stmt->execute(['email' => $email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            $stmt = $app->db()->prepare(
+                'SELECT id, nom_complet, email, password, role FROM utilisateurs WHERE email = :email LIMIT 1'
+            );
+            $stmt->execute(['email' => $email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $exception) {
+            $this->render('login', [
+                'page_title' => 'Connexion',
+                'error' => 'La connexion est temporairement indisponible. Veuillez réessayer.',
+                'old' => ['email' => $email],
+            ]);
+            return;
+        }
 
         if (!$user || !password_verify($password, (string) $user['password'])) {
             $this->render('login', [
@@ -97,24 +107,29 @@ class AuthController extends BaseController
         }
 
         $db = $app->db();
-        $exists = $db->prepare('SELECT id FROM utilisateurs WHERE email = :email LIMIT 1');
-        $exists->execute(['email' => $email]);
-        if ($exists->fetch(PDO::FETCH_ASSOC)) {
-            $this->renderSignupError('Cette adresse e-mail est déjà utilisée.', $old);
+        try {
+            $exists = $db->prepare('SELECT id FROM utilisateurs WHERE email = :email LIMIT 1');
+            $exists->execute(['email' => $email]);
+            if ($exists->fetch(PDO::FETCH_ASSOC)) {
+                $this->renderSignupError('Cette adresse e-mail est déjà utilisée.', $old);
+                return;
+            }
+
+            $insert = $db->prepare(
+                'INSERT INTO utilisateurs (nom_complet, email, telephone, password, role)
+                 VALUES (:nom_complet, :email, :telephone, :password, :role)'
+            );
+            $insert->execute([
+                'nom_complet' => $name,
+                'email' => $email,
+                'telephone' => $telephone !== '' ? $telephone : null,
+                'password' => password_hash($password, PASSWORD_DEFAULT),
+                'role' => 'utilisateur',
+            ]);
+        } catch (PDOException $exception) {
+            $this->renderSignupError('L’inscription est temporairement indisponible. Veuillez réessayer.', $old);
             return;
         }
-
-        $insert = $db->prepare(
-            'INSERT INTO utilisateurs (nom_complet, email, telephone, password, role)
-             VALUES (:nom_complet, :email, :telephone, :password, :role)'
-        );
-        $insert->execute([
-            'nom_complet' => $name,
-            'email' => $email,
-            'telephone' => $telephone !== '' ? $telephone : null,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-            'role' => 'utilisateur',
-        ]);
 
         $this->startSession();
         session_regenerate_id(true);
