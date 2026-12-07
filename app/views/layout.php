@@ -23,8 +23,8 @@
                     <li class="nav-item"><a class="nav-link" href="/reservations">Réservations</a></li>
                     <li class="nav-item"><a class="nav-link" href="/clients">Clients</a></li>
                 <?php endif; ?>
-                <?php if (($user_role ?? '') === 'administrateur'): ?>
-                    <li class="nav-item"><a class="nav-link" href="/admin">Administration</a></li>
+                <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
+                    <li class="nav-item"><a class="nav-link" href="/tableau-de-bord">Tableau de bord</a></li>
                 <?php endif; ?>
                 <?php if (($user_role ?? '') === 'administrateur'): ?>
                     <li class="nav-item"><a class="nav-link" href="/admin/utilisateurs">Utilisateurs</a></li>

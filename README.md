@@ -16,6 +16,8 @@ Application web simple de gestion de taxi-brousse, construite avec **Flight PHP*
 - conservation des trajets liés à des réservations, avec possibilité de les annuler ;
 - liste des clients alimentée lors des réservations ;
 - validation côté serveur, protection CSRF et redirection après enregistrement ;
+- tableau de bord gestionnaire/administrateur avec quatre indicateurs ;
+- graphique des réservations des sept derniers jours et réservations récentes ;
 - gestion des comptes réservée à l’administrateur ;
 - page 404 et interface responsive Bootstrap.
 

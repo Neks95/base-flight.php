@@ -13,6 +13,6 @@
 
 - [x] Besoin 6 : création et modification avec validation
 - [x] Besoin 7 : suppression avec confirmation
-- [ ] Besoin 8 : tableau de bord avec indicateurs et graphique
+- [x] Besoin 8 : tableau de bord avec indicateurs et graphique
 - [ ] Besoin 9 : profil, paramètres et changement de mot de passe
 - [ ] Besoin 10 : retours utilisateur, chargement et états vides

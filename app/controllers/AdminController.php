@@ -9,15 +9,6 @@ use Flight;
 
 class AdminController extends BaseController
 {
-    public function dashboard(): void
-    {
-        if (!$this->requireAdministrator()) {
-            return;
-        }
-
-        $this->render('admin-dashboard', ['page_title' => 'Administration']);
-    }
-
     public function users(): void
     {
         if (!$this->requireAdministrator()) {
