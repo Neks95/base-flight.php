@@ -12,7 +12,7 @@
 ## Neks — besoins 6 à 10
 
 - [x] Besoin 6 : création et modification avec validation
-- [ ] Besoin 7 : suppression avec confirmation
+- [x] Besoin 7 : suppression avec confirmation
 - [ ] Besoin 8 : tableau de bord avec indicateurs et graphique
 - [ ] Besoin 9 : profil, paramètres et changement de mot de passe
 - [ ] Besoin 10 : retours utilisateur, chargement et états vides

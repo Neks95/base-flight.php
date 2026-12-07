@@ -137,6 +137,70 @@ class TrajetController extends BaseController
         $this->renderForm($input, $errors, (int) $id);
     }
 
+    public function confirmDelete(string $id): void
+    {
+        if (!$this->requireManager()) {
+            return;
+        }
+
+        $model = new TrajetModel(Flight::db());
+        $trajet = $model->getById((int) $id);
+        if ($trajet === null) {
+            ErrorController::notFound('Le trajet demandé est introuvable.');
+            return;
+        }
+
+        $this->render('trajet-supprimer', [
+            'page_title' => 'Supprimer le trajet',
+            'trajet' => $trajet,
+            'nombre_reservations' => $model->countReservations((int) $id),
+        ]);
+    }
+
+    public function delete(string $id): void
+    {
+        if (!$this->requireManager()) {
+            return;
+        }
+
+        $model = new TrajetModel(Flight::db());
+        $trajet = $model->getById((int) $id);
+        if ($trajet === null) {
+            ErrorController::notFound('Le trajet demandé est introuvable.');
+            return;
+        }
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
+        $nombreReservations = $model->countReservations((int) $id);
+        $confirmation = (string) (Flight::app()->request()->data->confirmation ?? '');
+        if ($confirmation !== '1') {
+            $this->render('trajet-supprimer', [
+                'page_title' => 'Supprimer le trajet',
+                'trajet' => $trajet,
+                'nombre_reservations' => $nombreReservations,
+                'error' => 'Cochez la case de confirmation avant de supprimer.',
+            ]);
+            return;
+        }
+
+        if ($nombreReservations > 0) {
+            $this->addFlash('danger', 'Ce trajet possède des réservations. Annulez-le plutôt que de le supprimer.');
+            Flight::app()->redirect('/trajets/' . (int) $id);
+            return;
+        }
+
+        try {
+            $model->delete((int) $id);
+            $this->addFlash('success', 'Le trajet a été supprimé avec succès.');
+            Flight::app()->redirect('/trajets');
+        } catch (PDOException $exception) {
+            $this->addFlash('danger', 'Le trajet n’a pas pu être supprimé. Vérifiez ses données liées.');
+            Flight::app()->redirect('/trajets/' . (int) $id);
+        }
+    }
+
     private function readFormInput(): array
     {
         $data = Flight::app()->request()->data;

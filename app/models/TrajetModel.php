@@ -88,6 +88,20 @@ class TrajetModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function countReservations(int $id): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reservations WHERE trajet_id = :id');
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM trajets WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() > 0;
+    }
+
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(

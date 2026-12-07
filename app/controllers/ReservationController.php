@@ -88,6 +88,60 @@ class ReservationController extends BaseController
         $this->save($reservation);
     }
 
+    public function confirmDelete(string $id): void
+    {
+        if (!$this->requireManager()) {
+            return;
+        }
+
+        $reservation = (new ReservationModel(Flight::db()))->getById((int) $id);
+        if ($reservation === null) {
+            ErrorController::notFound('La réservation demandée est introuvable.');
+            return;
+        }
+
+        $this->render('reservation-supprimer', [
+            'page_title' => 'Supprimer la réservation',
+            'reservation' => $reservation,
+        ]);
+    }
+
+    public function delete(string $id): void
+    {
+        if (!$this->requireManager()) {
+            return;
+        }
+
+        $model = new ReservationModel(Flight::db());
+        $reservation = $model->getById((int) $id);
+        if ($reservation === null) {
+            ErrorController::notFound('La réservation demandée est introuvable.');
+            return;
+        }
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
+        $confirmation = (string) (Flight::app()->request()->data->confirmation ?? '');
+        if ($confirmation !== '1') {
+            $this->render('reservation-supprimer', [
+                'page_title' => 'Supprimer la réservation',
+                'reservation' => $reservation,
+                'error' => 'Cochez la case de confirmation avant de supprimer.',
+            ]);
+            return;
+        }
+
+        try {
+            $model->delete((int) $id);
+            $this->addFlash('success', 'La réservation a été supprimée et ses places sont à nouveau disponibles.');
+            Flight::app()->redirect('/reservations');
+        } catch (Throwable $exception) {
+            $this->addFlash('danger', 'La réservation n’a pas pu être supprimée. Veuillez réessayer.');
+            Flight::app()->redirect('/reservations');
+        }
+    }
+
     private function save(?array $existing = null): void
     {
         $db = Flight::db();

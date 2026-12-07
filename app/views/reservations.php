@@ -33,7 +33,7 @@ $statuts = [
                     <td class="price"><?= number_format((int) $reservation['montant_total'], 0, ',', ' ') ?> Ar</td>
                     <td><span class="badge <?= $statut[1] ?>"><?= htmlspecialchars($statut[0], ENT_QUOTES, 'UTF-8') ?></span></td>
                     <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
-                        <td><a class="btn btn-sm btn-outline-primary" href="/reservations/<?= (int) $reservation['id'] ?>/modifier">Modifier</a></td>
+                        <td><div class="d-flex gap-1"><a class="btn btn-sm btn-outline-primary" href="/reservations/<?= (int) $reservation['id'] ?>/modifier">Modifier</a><a class="btn btn-sm btn-outline-danger" href="/reservations/<?= (int) $reservation['id'] ?>/supprimer">Supprimer</a></div></td>
                     <?php endif; ?>
                 </tr>
             <?php endforeach; ?>

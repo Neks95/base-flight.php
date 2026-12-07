@@ -22,6 +22,7 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
         <span class="badge <?= $statut[1] ?> fs-6"><?= htmlspecialchars($statut[0], ENT_QUOTES, 'UTF-8') ?></span>
         <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
             <a class="btn btn-outline-primary btn-sm" href="/trajets/<?= (int) $trajet['id'] ?>/modifier">Modifier</a>
+            <a class="btn btn-outline-danger btn-sm" href="/trajets/<?= (int) $trajet['id'] ?>/supprimer">Supprimer</a>
         <?php endif; ?>
         <?php if (!empty($user_name) && $trajet['statut'] === 'programme' && strtotime($trajet['date_depart']) >= time() && (int) $trajet['places_disponibles'] > 0): ?>
             <a class="btn btn-primary btn-sm" href="/reservations/nouvelle?trajet_id=<?= (int) $trajet['id'] ?>">Réserver</a>

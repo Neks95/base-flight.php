@@ -42,12 +42,16 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/trajets/@id:[0-9]+', [TrajetController::class, 'show']);
     $router->get('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'edit']);
     $router->post('/trajets/@id:[0-9]+/modifier', [TrajetController::class, 'update']);
+    $router->get('/trajets/@id:[0-9]+/supprimer', [TrajetController::class, 'confirmDelete']);
+    $router->post('/trajets/@id:[0-9]+/supprimer', [TrajetController::class, 'delete']);
 
     $router->get('/reservations', [ReservationController::class, 'index']);
     $router->get('/reservations/nouvelle', [ReservationController::class, 'create']);
     $router->post('/reservations', [ReservationController::class, 'store']);
     $router->get('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'edit']);
     $router->post('/reservations/@id:[0-9]+/modifier', [ReservationController::class, 'update']);
+    $router->get('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'confirmDelete']);
+    $router->post('/reservations/@id:[0-9]+/supprimer', [ReservationController::class, 'delete']);
     $router->get('/clients', [ClientController::class, 'index']);
 
     $router->get('/admin', [AdminController::class, 'dashboard']);

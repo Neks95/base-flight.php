@@ -78,6 +78,13 @@ class ReservationModel
         return (int) $stmt->fetchColumn();
     }
 
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM reservations WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() > 0;
+    }
+
     public function create(array $data): int
     {
         $data['reference'] = $this->generateReference();
