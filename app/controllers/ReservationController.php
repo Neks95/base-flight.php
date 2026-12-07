@@ -148,11 +148,17 @@ class ReservationController extends BaseController
         $trajetModel = new TrajetModel($db);
         $reservationModel = new ReservationModel($db);
         $input = $this->readFormInput();
-        [$errors, $data] = $this->validate($input, $trajetModel, $reservationModel, $existing);
+        $errors = [];
+        $transactionActive = false;
 
-        if (empty($errors)) {
-            try {
-                $db->beginTransaction();
+        try {
+            // Verrouille l'écriture avant de lire la capacité : deux requêtes
+            // concurrentes ne peuvent plus valider la même dernière place.
+            $db->exec('BEGIN IMMEDIATE');
+            $transactionActive = true;
+            [$errors, $data] = $this->validate($input, $trajetModel, $reservationModel, $existing);
+
+            if (empty($errors)) {
                 if ($existing === null) {
                     $clientModel = new ClientModel($db);
                     $data['client_id'] = $clientModel->createOrUpdate([
@@ -166,15 +172,28 @@ class ReservationController extends BaseController
                     $reservationModel->update((int) $existing['id'], $data);
                     $message = 'La réservation a été modifiée avec succès.';
                 }
-                $db->commit();
+                $db->exec('COMMIT');
+                $transactionActive = false;
 
                 $this->addFlash('success', $message);
                 Flight::app()->redirect('/reservations');
                 return;
-            } catch (Throwable $exception) {
-                if ($db->inTransaction()) {
-                    $db->rollBack();
+            }
+
+            $db->exec('ROLLBACK');
+            $transactionActive = false;
+        } catch (Throwable $exception) {
+            if ($transactionActive) {
+                try {
+                    $db->exec('ROLLBACK');
+                } catch (Throwable $rollbackException) {
+                    // Le message initial reste plus utile à l'utilisateur.
                 }
+            }
+
+            if (strpos($exception->getMessage(), 'CAPACITE_RESERVATION_DEPASSEE') !== false) {
+                $errors['nombre_places'] = 'Les places demandées viennent d’être réservées. Veuillez choisir un nombre inférieur.';
+            } else {
                 $errors['global'] = 'La réservation n’a pas pu être enregistrée. Veuillez réessayer.';
             }
         }

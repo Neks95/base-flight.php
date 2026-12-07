@@ -34,6 +34,7 @@ class SeedCommand extends AbstractBaseCommand
             $db = new PDO('sqlite:' . $filePath);
             $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $db->exec('PRAGMA foreign_keys = ON');
+            $db->exec('PRAGMA busy_timeout = 5000');
 
             foreach (['schema.sql', 'seed.sql'] as $file) {
                 $sql = file_get_contents($this->projectRoot . '/database/' . $file);

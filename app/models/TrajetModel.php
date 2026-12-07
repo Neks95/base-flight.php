@@ -81,6 +81,15 @@ class TrajetModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function getVehiculeCapacite(int $id): ?int
+    {
+        $stmt = $this->db->prepare('SELECT nombre_places FROM vehicules WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $capacite = $stmt->fetchColumn();
+
+        return $capacite === false ? null : (int) $capacite;
+    }
+
     public function chauffeurExiste(int $id): bool
     {
         $stmt = $this->db->prepare('SELECT 1 FROM chauffeurs WHERE id = :id AND actif = 1');

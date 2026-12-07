@@ -85,7 +85,7 @@ find app public -name '*.php' -print0 | xargs -0 -n1 php -l
 sqlite3 database/database.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
 ```
 
-Les requêtes dynamiques utilisent des requêtes préparées PDO. Les clés étrangères SQLite sont activées à chaque connexion dans `app/config/services.php`.
+Les requêtes dynamiques utilisent des requêtes préparées PDO. Les clés étrangères SQLite sont activées à chaque connexion dans `app/config/services.php`. Les réservations utilisent une transaction `BEGIN IMMEDIATE` pour sérialiser le contrôle de capacité et l’écriture. Des triggers SQLite empêchent également toute surréservation ou l’affectation d’un véhicule plus petit que les places déjà réservées, même hors de l’application.
 
 ## Droits principaux
 

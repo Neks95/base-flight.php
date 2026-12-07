@@ -121,7 +121,7 @@ class TrajetController extends BaseController
         }
 
         $input = $this->readFormInput();
-        [$errors, $data] = $this->validate($input, $model);
+        [$errors, $data] = $this->validate($input, $model, (int) $id);
 
         if (empty($errors)) {
             try {
@@ -130,7 +130,11 @@ class TrajetController extends BaseController
                 Flight::app()->redirect('/trajets/' . (int) $id);
                 return;
             } catch (PDOException $exception) {
-                $errors['global'] = 'Le trajet n’a pas pu être modifié. Veuillez réessayer.';
+                if (strpos($exception->getMessage(), 'VEHICULE_TROP_PETIT') !== false) {
+                    $errors['vehicule_id'] = 'Ce véhicule est trop petit pour les places déjà réservées sur ce trajet.';
+                } else {
+                    $errors['global'] = 'Le trajet n’a pas pu être modifié. Veuillez réessayer.';
+                }
             }
         }
 
@@ -216,7 +220,7 @@ class TrajetController extends BaseController
         ];
     }
 
-    private function validate(array $input, TrajetModel $model): array
+    private function validate(array $input, TrajetModel $model, ?int $trajetId = null): array
     {
         $errors = [];
         foreach (['ville_depart', 'ville_arrivee'] as $field) {
@@ -243,6 +247,12 @@ class TrajetController extends BaseController
         $vehiculeId = filter_var($input['vehicule_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($vehiculeId === false || !$model->vehiculeExiste((int) $vehiculeId)) {
             $errors['vehicule_id'] = 'Sélectionnez un véhicule actif.';
+        } elseif ($trajetId !== null) {
+            $capacite = $model->getVehiculeCapacite((int) $vehiculeId);
+            $placesReservees = (new ReservationModel(Flight::db()))->getPlacesReservees($trajetId);
+            if ($capacite !== null && $capacite < $placesReservees) {
+                $errors['vehicule_id'] = 'Ce véhicule possède ' . $capacite . ' place(s), mais ' . $placesReservees . ' sont déjà réservées sur ce trajet.';
+            }
         }
         $chauffeurId = filter_var($input['chauffeur_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($chauffeurId === false || !$model->chauffeurExiste((int) $chauffeurId)) {
