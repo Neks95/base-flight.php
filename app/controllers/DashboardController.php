@@ -30,7 +30,9 @@ class DashboardController extends BaseController
     private function renderDashboard(): void
     {
         $model = new DashboardModel(Flight::db());
-        $graphique = $model->getReservationsSeptJours();
+        $periode = filter_var($_GET['periode'] ?? 7, FILTER_VALIDATE_INT);
+        $periode = in_array($periode, [7, 30, 90, 365], true) ? $periode : 7;
+        $graphique = $model->getReservationsPeriode($periode);
         $maximum = 1;
         foreach ($graphique as $jour) {
             $maximum = max($maximum, $jour['nombre']);
@@ -38,7 +40,8 @@ class DashboardController extends BaseController
 
         $this->render('tableau-de-bord', [
             'page_title' => 'Tableau de bord',
-            'indicateurs' => $model->getIndicateurs(),
+            'indicateurs' => $model->getIndicateurs($periode),
+            'periode' => $periode,
             'graphique' => $graphique,
             'maximum_graphique' => $maximum,
             'dernieres_reservations' => $model->getDernieresReservations(),

@@ -16,3 +16,13 @@
 - [x] Besoin 8 : tableau de bord avec indicateurs et graphique
 - [x] Besoin 9 : profil, paramètres et changement de mot de passe
 - [x] Besoin 10 : retours utilisateur, chargement et états vides
+
+## Refonte de la base — 08/12/2026
+
+- [x] Categories de vehicules Standard, VIP et Lite
+- [x] Statuts normalises et transitions controlees
+- [x] Reservations multi-lignes avec prix unitaire et total serveur
+- [x] Proprietaire des reservations et restriction utilisateur
+- [x] Suppression logique et suppression definitive admin
+- [x] Periodes du tableau de bord et coherence avec les listes
+- [x] Schema, seed, index, cles etrangeres et triggers testes
