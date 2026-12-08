@@ -30,18 +30,45 @@ class TrajetModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
     {
-        $stmt = $this->db->prepare(self::SELECT_TRAJET . ' ORDER BY t.date_depart DESC, t.id DESC LIMIT :limit OFFSET :offset');
+        $sql = self::SELECT_TRAJET;
+        if ($search !== '') {
+            $sql .= ' WHERE t.ville_depart LIKE :search
+                      OR t.ville_arrivee LIKE :search
+                      OR t.statut LIKE :search
+                      OR v.immatriculation LIKE :search
+                      OR c.nom_complet LIKE :search';
+        }
+        $sql .= ' ORDER BY t.date_depart DESC, t.id DESC LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(): int
+    public function countAll(string $search = ''): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM trajets')->fetchColumn();
+        $sql = 'SELECT COUNT(*) FROM trajets t
+                INNER JOIN vehicules v ON v.id = t.vehicule_id
+                INNER JOIN chauffeurs c ON c.id = t.chauffeur_id';
+        if ($search !== '') {
+            $sql .= ' WHERE t.ville_depart LIKE :search
+                      OR t.ville_arrivee LIKE :search
+                      OR t.statut LIKE :search
+                      OR v.immatriculation LIKE :search
+                      OR c.nom_complet LIKE :search';
+        }
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function getReservables(): array

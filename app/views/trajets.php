@@ -16,6 +16,7 @@ $statuts = [
     <?php endif; ?>
 </div>
 
+<?php include __DIR__ . '/search-form.php'; ?>
 <?php if (empty($trajets)): ?>
     <div class="empty-state">
         <h2 class="h5">Aucun trajet enregistré</h2>

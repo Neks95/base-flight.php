@@ -12,6 +12,7 @@ $statuts = [
     </div>
     <a class="btn btn-primary" href="/reservations/nouvelle">Nouvelle réservation</a>
 </div>
+<?php include __DIR__ . '/search-form.php'; ?>
 <?php if (empty($reservations)): ?>
     <div class="empty-state">
         <h2 class="h5">Aucune réservation</h2>

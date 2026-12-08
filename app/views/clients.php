@@ -5,6 +5,7 @@
     </div>
     <a class="btn btn-primary" href="/reservations/nouvelle">Nouvelle réservation</a>
 </div>
+<?php include __DIR__ . '/search-form.php'; ?>
 <?php if (empty($clients)): ?>
     <div class="empty-state">
         <h2 class="h5">Aucun client</h2>

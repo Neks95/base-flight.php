@@ -27,6 +27,11 @@ abstract class BaseController
         ];
     }
 
+    protected function searchTerm(): string
+    {
+        return trim((string) ($_GET['q'] ?? ''));
+    }
+
     protected function startSession(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {

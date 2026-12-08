@@ -15,18 +15,28 @@ class ReservationModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
     {
-        $stmt = $this->db->prepare(
-            'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
+        $sql = 'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
                     c.nom_complet AS client_nom, c.email AS client_email, c.telephone AS client_telephone,
                     t.id AS trajet_id, t.ville_depart, t.ville_arrivee, t.date_depart
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
-             INNER JOIN trajets t ON t.id = r.trajet_id
-             ORDER BY r.reserve_le DESC, r.id DESC
-             LIMIT :limit OFFSET :offset'
-        );
+             INNER JOIN trajets t ON t.id = r.trajet_id';
+        if ($search !== '') {
+            $sql .= ' WHERE r.reference LIKE :search
+                      OR c.nom_complet LIKE :search
+                      OR c.email LIKE :search
+                      OR c.telephone LIKE :search
+                      OR t.ville_depart LIKE :search
+                      OR t.ville_arrivee LIKE :search
+                      OR r.statut LIKE :search';
+        }
+        $sql .= ' ORDER BY r.reserve_le DESC, r.id DESC LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
@@ -34,9 +44,26 @@ class ReservationModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(): int
+    public function countAll(string $search = ''): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM reservations')->fetchColumn();
+        $sql = 'SELECT COUNT(*) FROM reservations r
+                INNER JOIN clients c ON c.id = r.client_id
+                INNER JOIN trajets t ON t.id = r.trajet_id';
+        if ($search !== '') {
+            $sql .= ' WHERE r.reference LIKE :search
+                      OR c.nom_complet LIKE :search
+                      OR c.email LIKE :search
+                      OR c.telephone LIKE :search
+                      OR t.ville_depart LIKE :search
+                      OR t.ville_arrivee LIKE :search
+                      OR r.statut LIKE :search';
+        }
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function getById(int $id): ?array

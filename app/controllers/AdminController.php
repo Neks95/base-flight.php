@@ -16,11 +16,13 @@ class AdminController extends BaseController
         }
 
         $utilisateurModel = new UtilisateurModel(Flight::db());
-        $pagination = $this->paginationData($utilisateurModel->countAll());
+        $search = $this->searchTerm();
+        $pagination = $this->paginationData($utilisateurModel->countAll($search));
         $this->render('admin-users', [
             'page_title' => 'Utilisateurs',
-            'utilisateurs' => $utilisateurModel->getAll($pagination['page_size'], $pagination['offset']),
+            'utilisateurs' => $utilisateurModel->getAll($pagination['page_size'], $pagination['offset'], $search),
             'pagination' => $pagination,
+            'search' => $search,
         ]);
     }
 

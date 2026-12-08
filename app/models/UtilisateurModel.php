@@ -16,14 +16,20 @@ class UtilisateurModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
     {
-        $stmt = $this->db->prepare(
-            'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le
-             FROM utilisateurs
-             ORDER BY id DESC
-             LIMIT :limit OFFSET :offset'
-        );
+        $sql = 'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le FROM utilisateurs';
+        if ($search !== '') {
+            $sql .= ' WHERE nom_complet LIKE :search
+                      OR email LIKE :search
+                      OR telephone LIKE :search
+                      OR role LIKE :search';
+        }
+        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
@@ -31,9 +37,21 @@ class UtilisateurModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(): int
+    public function countAll(string $search = ''): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn();
+        $sql = 'SELECT COUNT(*) FROM utilisateurs';
+        if ($search !== '') {
+            $sql .= ' WHERE nom_complet LIKE :search
+                      OR email LIKE :search
+                      OR telephone LIKE :search
+                      OR role LIKE :search';
+        }
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function getById(int $id): ?array

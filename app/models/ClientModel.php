@@ -15,18 +15,24 @@ class ClientModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
     {
-        $stmt = $this->db->prepare(
-            'SELECT c.id, c.nom_complet, c.email, c.telephone, c.cree_le,
+        $sql = 'SELECT c.id, c.nom_complet, c.email, c.telephone, c.cree_le,
                     COUNT(r.id) AS nombre_reservations,
                     MAX(r.reserve_le) AS derniere_reservation
              FROM clients c
              LEFT JOIN reservations r ON r.client_id = c.id
-             GROUP BY c.id
-             ORDER BY c.nom_complet, c.id
-             LIMIT :limit OFFSET :offset'
-        );
+             ';
+        if ($search !== '') {
+            $sql .= 'WHERE c.nom_complet LIKE :search
+                      OR c.email LIKE :search
+                      OR c.telephone LIKE :search ';
+        }
+        $sql .= 'GROUP BY c.id ORDER BY c.nom_complet, c.id LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
@@ -34,9 +40,20 @@ class ClientModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(): int
+    public function countAll(string $search = ''): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM clients')->fetchColumn();
+        $sql = 'SELECT COUNT(*) FROM clients c';
+        if ($search !== '') {
+            $sql .= ' WHERE c.nom_complet LIKE :search
+                      OR c.email LIKE :search
+                      OR c.telephone LIKE :search';
+        }
+        $stmt = $this->db->prepare($sql);
+        if ($search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function createOrUpdate(array $data): int
