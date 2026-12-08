@@ -50,6 +50,7 @@
     </div>
 </nav>
 <main id="contenu" class="container py-4 flex-grow-1">
+    <?php include __DIR__ . '/fil-ariane.php'; ?>
     <?php foreach (($flash ?? []) as $notification): ?>
         <div class="alert alert-<?= htmlspecialchars($notification['type'], ENT_QUOTES, 'UTF-8') ?> alert-dismissible fade show" role="alert">
             <?= htmlspecialchars($notification['message'], ENT_QUOTES, 'UTF-8') ?>

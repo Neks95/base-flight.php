@@ -1,6 +1,6 @@
 <?php
 $action = $trajet_id === null ? '/trajets' : '/trajets/' . $trajet_id . '/modifier';
-$statuts = ['programme' => 'Programmé', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'annule' => 'Annulé'];
+$statuts = $statuts_disponibles;
 ?>
 <a class="btn btn-link px-0 mb-3" href="<?= $trajet_id === null ? '/trajets' : '/trajets/' . $trajet_id ?>">← Annuler</a>
 <div class="row justify-content-center">
@@ -50,7 +50,7 @@ $statuts = ['programme' => 'Programmé', 'en_cours' => 'En cours', 'termine' => 
                             <option value="">Sélectionner un véhicule</option>
                             <?php foreach ($vehicules as $vehicule): ?>
                                 <option value="<?= (int) $vehicule['id'] ?>" <?= (string) $trajet['vehicule_id'] === (string) $vehicule['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($vehicule['immatriculation'] . ' · ' . $vehicule['marque'] . ' ' . $vehicule['modele'] . ' · ' . $vehicule['nombre_places'] . ' places', ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($vehicule['immatriculation'] . ' · ' . $vehicule['categorie_libelle'] . ' · ' . $vehicule['marque'] . ' ' . $vehicule['modele'] . ' · ' . $vehicule['nombre_places'] . ' places', ENT_QUOTES, 'UTF-8') ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

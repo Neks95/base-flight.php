@@ -1,36 +1,31 @@
 # TaxiBrousse
 
-Application web simple de gestion de taxi-brousse, construite avec **Flight PHP**, une architecture **MVC**, **SQLite** et **Bootstrap 5**.
+Application web de gestion de taxi-brousse construite avec **Flight PHP**, une architecture **MVC**, **SQLite** et **Bootstrap 5**.
 
 ## Fonctionnalités
 
 - inscription, connexion et déconnexion avec mots de passe hachés ;
 - rôles visiteur, utilisateur, gestionnaire et administrateur ;
-- consultation publique des trajets et de leurs détails ;
-- véhicule, chauffeur, tarif et places restantes pour chaque trajet ;
-- réservations liées visibles par les employés connectés ;
+- consultation publique des trajets, tarifs, catégories et places disponibles ;
+- catégories de véhicules `STANDARD`, `VIP` et `LITE` ;
+- statuts normalisés dans `statuts_trajet` et `statuts_reservation` ;
 - création et modification des trajets par les gestionnaires et administrateurs ;
-- création des réservations par les employés, avec validation de la capacité ;
-- modification et suppression des réservations par les gestionnaires et administrateurs ;
-- suppression des trajets sans réservation après confirmation explicite ;
-- conservation des trajets liés à des réservations, avec possibilité de les annuler ;
-- liste des clients alimentée lors des réservations ;
-- validation côté serveur, protection CSRF et redirection après enregistrement ;
-- tableau de bord gestionnaire/administrateur avec quatre indicateurs ;
-- graphique des réservations des sept derniers jours et réservations récentes ;
-- modification du profil et des préférences de notification ;
-- changement d’e-mail ou de mot de passe avec vérification du mot de passe actuel ;
-- messages de succès et d’erreur après les actions ;
-- spinner et blocage du double envoi pendant la soumission des formulaires ;
-- états vides explicites et réservation désactivée si aucun trajet n’est disponible ;
-- gestion des comptes réservée à l’administrateur ;
-- page 404 et interface responsive Bootstrap.
+- réservations avec **plusieurs lignes de trajets** ;
+- prix unitaire copié dans chaque ligne et total recalculé côté serveur ;
+- contrôle de la capacité par trajet et requêtes préparées PDO ;
+- propriétaire enregistré pour chaque réservation ;
+- un utilisateur consulte et modifie uniquement ses propres réservations en attente ;
+- pagination, recherche et filtres conservés dans l'adresse ;
+- suppression logique avec `deleted_at` et suppression définitive réservée à l'administrateur ;
+- tableau de bord avec réservations du jour, réservations en attente, recettes et choix de période ;
+- profil, notifications et changement sécurisé du mot de passe ;
+- messages de succès et d'erreur, états vides, fil d'Ariane et spinner de soumission.
 
 ## Prérequis
 
 - PHP 8.0 ou supérieur ;
 - extensions PHP `pdo_sqlite` et `sqlite3` ;
-- Composer (dépendances déjà installées si `vendor/` est présent).
+- Composer.
 
 ## Installation
 
@@ -41,18 +36,18 @@ php runway seed
 composer start
 ```
 
-L’application est disponible sur <http://localhost:8000>.
+L'application est disponible sur <http://localhost:8000>.
 
-`php runway seed` crée la base si nécessaire, exécute `database/schema.sql`, puis insère les données de `database/seed.sql`. Pour repartir d’une base vierge :
+`php runway seed` crée la base si nécessaire, exécute `database/schema.sql`, puis insère les données de `database/seed.sql`.
+
+Pour recréer une base vierge avec le nouveau modèle :
 
 ```bash
 rm -f database/database.sqlite
 php runway seed
 ```
 
-Le fichier SQLite est ignoré par Git : le schéma et les données de démonstration sont les sources versionnées.
-
-Pour mettre à niveau une base existante dont les trajets stockent encore les noms de villes, sauvegardez-la, exécutez `database/schema.sql`, puis exécutez une seule fois `database/migrations/001_villes.sql`. Les villes de démonstration et les trajets correspondants restent définis dans `database/seed.sql`.
+**Cette commande supprime les données locales existantes.** Le fichier SQLite est ignoré par Git : le schéma et le seed sont les sources versionnées.
 
 ## Comptes de démonstration
 
@@ -64,30 +59,52 @@ Pour mettre à niveau une base existante dont les trajets stockent encore les no
 
 Ces identifiants servent uniquement à la démonstration locale.
 
+## Modèle de données
+
+| Entité | Rôle |
+|---|---|
+| `categorie_vehicules` | Catégories Standard, VIP et Lite |
+| `vehicules` | Véhicules et capacité, liés à une seule catégorie |
+| `statuts_trajet` | `programme`, `en_cours`, `termine`, `annule` |
+| `statuts_reservation` | `en_attente`, `confirmee`, `terminee`, `annulee` |
+| `trajets` | Produit vendu : un départ avec un prix par place |
+| `reservations` | Commande contenant client, créateur, statut et total |
+| `lignes_reservation` | Trajet, quantité et prix unitaire copié |
+
+La catégorie d'un trajet est obtenue par `trajet → véhicule → catégorie`. Le stock correspond aux places disponibles : capacité du véhicule moins les lignes actives.
+
+Le total d'une réservation est calculé avec :
+
+```sql
+SUM(nombre_places * prix_unitaire)
+```
+
+Le prix copié dans une ligne n'est pas modifié lorsque le tarif du trajet change ensuite.
+
+## Suppressions
+
+- La suppression normale renseigne `deleted_at` et masque l'élément dans les listes.
+- Une réservation supprimée logiquement conserve ses lignes mais libère ses places.
+- La suppression définitive est réservée à l'administrateur.
+- La suppression définitive d'une réservation cascade vers ses propres lignes.
+- Un trajet présent dans une ligne de réservation ne peut pas être supprimé définitivement.
+- Les clés étrangères empêchent la suppression d'une catégorie, d'un véhicule, d'un client ou d'un statut utilisé.
+
 ## Structure MVC
 
 ```text
 app/
-├── controllers/   # Actions des routes et contrôle des droits
+├── controllers/   # Routes, validation et droits
 ├── models/        # Requêtes PDO et accès aux données
 ├── views/         # Vues PHP et composants Bootstrap
-└── config/        # Routes, services et configuration Flight
+└── config/        # Configuration Flight et services
 database/
-├── schema.sql     # Tables, clés, contraintes et index
-└── seed.sql       # Données de démonstration
+├── schema.sql     # Tables, clés, contraintes, index et triggers
+└── seed.sql       # Données de démonstration multi-lignes
 public/
-├── assets/        # CSS et JavaScript de l’application
-└── index.php      # Point d’entrée HTTP
+├── assets/        # CSS et JavaScript
+└── index.php      # Point d'entrée HTTP
 ```
-
-## Vérifications utiles
-
-```bash
-find app public -name '*.php' -print0 | xargs -0 -n1 php -l
-sqlite3 database/database.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
-```
-
-Les requêtes dynamiques utilisent des requêtes préparées PDO. Les clés étrangères SQLite sont activées à chaque connexion dans `app/config/services.php`. Les réservations utilisent une transaction `BEGIN IMMEDIATE` pour sérialiser le contrôle de capacité et l’écriture. Des triggers SQLite empêchent également toute surréservation ou l’affectation d’un véhicule plus petit que les places déjà réservées, même hors de l’application.
 
 ## Droits principaux
 
@@ -95,9 +112,19 @@ Les requêtes dynamiques utilisent des requêtes préparées PDO. Les clés étr
 |---|:---:|:---:|:---:|:---:|
 | Consulter les trajets | Oui | Oui | Oui | Oui |
 | Créer une réservation | Non | Oui | Oui | Oui |
-| Modifier son profil | Non | Oui | Oui | Oui |
-| Gérer les trajets et réservations | Non | Non | Oui | Oui |
+| Consulter ses réservations | Non | Oui | Oui | Oui |
+| Modifier ses réservations en attente | Non | Oui | Oui | Oui |
+| Gérer tous les trajets et réservations | Non | Non | Oui | Oui |
 | Voir le tableau de bord | Non | Non | Oui | Oui |
+| Suppression définitive | Non | Non | Non | Oui |
 | Gérer les comptes utilisateurs | Non | Non | Non | Oui |
 
-Les suppressions sont définitives et demandent une confirmation. Un trajet ayant des réservations ne peut pas être supprimé : son statut doit être passé à « Annulé » pour conserver l’historique.
+## Vérifications utiles
+
+```bash
+find app public -name '*.php' -print0 | xargs -0 -n1 php -l
+node --check public/assets/app.js
+sqlite3 database/database.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
+```
+
+Les clés étrangères et `busy_timeout` sont activés dans `app/config/services.php`. Les réservations utilisent une transaction `BEGIN IMMEDIATE`. Des triggers SQLite empêchent également la surréservation ou l'affectation d'un véhicule trop petit. Tracy est configuré en production pour ne pas afficher de détail technique aux utilisateurs.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\models;
 
 use PDO;
+use PDOStatement;
 
 class ReservationModel
 {
@@ -15,222 +16,299 @@ class ReservationModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
-    {
-        $sql = 'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
+    public function getAll(
+        int $limit = PHP_INT_MAX,
+        int $offset = 0,
+        string $search = '',
+        array $filters = [],
+        ?int $ownerId = null
+    ): array {
+        [$where, $params] = $this->buildFilters($search, $filters, $ownerId);
+        $sql = 'SELECT r.id, r.reference, r.montant_total, r.statut_code AS statut,
+                    sr.libelle AS statut_libelle, r.reserve_le, r.deleted_at, r.cree_par_utilisateur_id,
                     c.nom_complet AS client_nom, c.email AS client_email, c.telephone AS client_telephone,
-                    t.id AS trajet_id, vd.nom AS ville_depart, va.nom AS ville_arrivee, t.date_depart
+                    u.nom_complet AS createur_nom,
+                    COALESCE(SUM(lr.nombre_places), 0) AS nombre_places,
+                    COUNT(DISTINCT lr.trajet_id) AS nombre_trajets,
+                    GROUP_CONCAT(DISTINCT vd.nom || \' -> \' || va.nom) AS itineraires,
+                    MIN(t.date_depart) AS premiere_date
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
-             INNER JOIN trajets t ON t.id = r.trajet_id
-             INNER JOIN villes vd ON vd.id = t.ville_depart_id
-             INNER JOIN villes va ON va.id = t.ville_arrivee_id';
-        $conditions = [];
-        $params = [];
-        if ($search !== '') {
-            $conditions[] = '(r.reference LIKE :search
-                      OR c.nom_complet LIKE :search
-                      OR c.email LIKE :search
-                      OR c.telephone LIKE :search
-                      OR vd.nom LIKE :search
-                      OR va.nom LIKE :search
-                      OR r.statut LIKE :search)';
-            $params['search'] = '%' . $search . '%';
-        }
-        if (!empty($filters['status'])) {
-            $conditions[] = 'r.statut = :status';
-            $params['status'] = $filters['status'];
-        }
-        if (!empty($filters['client_id'])) {
-            $conditions[] = 'r.client_id = :client_id';
-            $params['client_id'] = (int) $filters['client_id'];
-        }
-        if (!empty($filters['vehicle_id'])) {
-            $conditions[] = 't.vehicule_id = :vehicle_id';
-            $params['vehicle_id'] = (int) $filters['vehicle_id'];
-        }
-        if (!empty($filters['reserved_from'])) {
-            $conditions[] = 'r.reserve_le >= :reserved_from';
-            $params['reserved_from'] = $filters['reserved_from'];
-        }
-        if (!empty($filters['reserved_to'])) {
-            $conditions[] = 'r.reserve_le < date(:reserved_to, \'+1 day\')';
-            $params['reserved_to'] = $filters['reserved_to'];
-        }
-        if ($conditions !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
-        }
-        $sql .= ' ORDER BY r.reserve_le DESC, r.id DESC LIMIT :limit OFFSET :offset';
+             INNER JOIN utilisateurs u ON u.id = r.cree_par_utilisateur_id
+             INNER JOIN statuts_reservation sr ON sr.code = r.statut_code
+             LEFT JOIN lignes_reservation lr ON lr.reservation_id = r.id
+             LEFT JOIN trajets t ON t.id = lr.trajet_id
+             LEFT JOIN villes vd ON vd.id = t.ville_depart_id
+             LEFT JOIN villes va ON va.id = t.ville_arrivee_id
+             LEFT JOIN vehicules v ON v.id = t.vehicule_id'
+             . $where .
+             ' GROUP BY r.id ORDER BY r.reserve_le DESC, r.id DESC LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
-        foreach ($params as $name => $value) {
-            $isId = in_array($name, ['client_id', 'vehicle_id'], true);
-            $stmt->bindValue(':' . $name, $value, $isId ? PDO::PARAM_INT : PDO::PARAM_STR);
-        }
+        $this->bindFilters($stmt, $params);
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
-
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(string $search = '', array $filters = []): int
+    public function countAll(string $search = '', array $filters = [], ?int $ownerId = null): int
     {
-        $sql = 'SELECT COUNT(*) FROM reservations r
-                INNER JOIN clients c ON c.id = r.client_id
-                INNER JOIN trajets t ON t.id = r.trajet_id
-                INNER JOIN villes vd ON vd.id = t.ville_depart_id
-                INNER JOIN villes va ON va.id = t.ville_arrivee_id';
-        $conditions = [];
-        $params = [];
-        if ($search !== '') {
-            $conditions[] = '(r.reference LIKE :search
-                      OR c.nom_complet LIKE :search
-                      OR c.email LIKE :search
-                      OR c.telephone LIKE :search
-                      OR vd.nom LIKE :search
-                      OR va.nom LIKE :search
-                      OR r.statut LIKE :search)';
-            $params['search'] = '%' . $search . '%';
-        }
-        if (!empty($filters['status'])) {
-            $conditions[] = 'r.statut = :status';
-            $params['status'] = $filters['status'];
-        }
-        if (!empty($filters['client_id'])) {
-            $conditions[] = 'r.client_id = :client_id';
-            $params['client_id'] = (int) $filters['client_id'];
-        }
-        if (!empty($filters['vehicle_id'])) {
-            $conditions[] = 't.vehicule_id = :vehicle_id';
-            $params['vehicle_id'] = (int) $filters['vehicle_id'];
-        }
-        if (!empty($filters['reserved_from'])) {
-            $conditions[] = 'r.reserve_le >= :reserved_from';
-            $params['reserved_from'] = $filters['reserved_from'];
-        }
-        if (!empty($filters['reserved_to'])) {
-            $conditions[] = 'r.reserve_le < date(:reserved_to, \'+1 day\')';
-            $params['reserved_to'] = $filters['reserved_to'];
-        }
-        if ($conditions !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
-        }
+        [$where, $params] = $this->buildFilters($search, $filters, $ownerId);
+        $sql = 'SELECT COUNT(DISTINCT r.id)
+             FROM reservations r
+             INNER JOIN clients c ON c.id = r.client_id
+             INNER JOIN utilisateurs u ON u.id = r.cree_par_utilisateur_id
+             INNER JOIN statuts_reservation sr ON sr.code = r.statut_code
+             LEFT JOIN lignes_reservation lr ON lr.reservation_id = r.id
+             LEFT JOIN trajets t ON t.id = lr.trajet_id
+             LEFT JOIN villes vd ON vd.id = t.ville_depart_id
+             LEFT JOIN villes va ON va.id = t.ville_arrivee_id
+             LEFT JOIN vehicules v ON v.id = t.vehicule_id'
+             . $where;
         $stmt = $this->db->prepare($sql);
-        foreach ($params as $name => $value) {
-            $isId = in_array($name, ['client_id', 'vehicle_id'], true);
-            $stmt->bindValue(':' . $name, $value, $isId ? PDO::PARAM_INT : PDO::PARAM_STR);
-        }
+        $this->bindFilters($stmt, $params);
         $stmt->execute();
         return (int) $stmt->fetchColumn();
     }
 
-    public function getById(int $id): ?array
+    public function getById(int $id, bool $includeDeleted = false): ?array
     {
-        $stmt = $this->db->prepare(
-            'SELECT r.id, r.reference, r.trajet_id, r.client_id, r.nombre_places,
-                    r.montant_total, r.statut, r.reserve_le,
+        $sql = 'SELECT r.id, r.reference, r.client_id, r.cree_par_utilisateur_id,
+                    r.montant_total, r.statut_code AS statut, sr.libelle AS statut_libelle,
+                    r.reserve_le, r.deleted_at,
                     c.nom_complet AS client_nom, c.email AS client_email, c.telephone AS client_telephone,
-                    vd.nom AS ville_depart, va.nom AS ville_arrivee, t.date_depart
+                    u.nom_complet AS createur_nom
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
-             INNER JOIN trajets t ON t.id = r.trajet_id
-             INNER JOIN villes vd ON vd.id = t.ville_depart_id
-             INNER JOIN villes va ON va.id = t.ville_arrivee_id
-             WHERE r.id = :id LIMIT 1'
-        );
+             INNER JOIN utilisateurs u ON u.id = r.cree_par_utilisateur_id
+             INNER JOIN statuts_reservation sr ON sr.code = r.statut_code
+             WHERE r.id = :id';
+        if (!$includeDeleted) {
+            $sql .= ' AND r.deleted_at IS NULL';
+        }
+        $stmt = $this->db->prepare($sql . ' LIMIT 1');
         $stmt->execute(['id' => $id]);
         $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
-
         return $reservation === false ? null : $reservation;
     }
 
-    public function getClientsForFilter(): array
-    {
-        $stmt = $this->db->query(
-            'SELECT DISTINCT c.id, c.nom_complet
-             FROM clients c INNER JOIN reservations r ON r.client_id = c.id
-             ORDER BY c.nom_complet'
-        );
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function getVehiculesForFilter(): array
-    {
-        $stmt = $this->db->query(
-            'SELECT DISTINCT v.id, v.immatriculation
-             FROM vehicules v
-             INNER JOIN trajets t ON t.vehicule_id = v.id
-             INNER JOIN reservations r ON r.trajet_id = t.id
-             ORDER BY v.immatriculation'
-        );
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function getByTrajetId(int $trajetId): array
+    public function getLines(int $reservationId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
-                    c.nom_complet AS client_nom, c.telephone AS client_telephone
-             FROM reservations r
-             INNER JOIN clients c ON c.id = r.client_id
-             WHERE r.trajet_id = :trajet_id
-             ORDER BY r.reserve_le DESC'
+            'SELECT lr.id, lr.reservation_id, lr.trajet_id, lr.nombre_places, lr.prix_unitaire,
+                    t.date_depart, t.prix_place, t.statut_code AS trajet_statut, t.deleted_at AS trajet_supprime,
+                    vd.nom AS ville_depart, va.nom AS ville_arrivee,
+                    v.immatriculation, v.nombre_places AS capacite,
+                    cv.libelle AS categorie_libelle
+             FROM lignes_reservation lr
+             INNER JOIN trajets t ON t.id = lr.trajet_id
+             INNER JOIN villes vd ON vd.id = t.ville_depart_id
+             INNER JOIN villes va ON va.id = t.ville_arrivee_id
+             INNER JOIN vehicules v ON v.id = t.vehicule_id
+             INNER JOIN categorie_vehicules cv ON cv.id = v.categorie_vehicule_id
+             WHERE lr.reservation_id = :reservation_id
+             ORDER BY lr.id'
         );
-        $stmt->execute(['trajet_id' => $trajetId]);
+        $stmt->execute(['reservation_id' => $reservationId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
+    public function getByTrajetId(int $trajetId, ?int $ownerId = null): array
+    {
+        $sql = 'SELECT lr.id AS ligne_id, r.id, r.reference, lr.nombre_places, lr.prix_unitaire,
+                    (lr.nombre_places * lr.prix_unitaire) AS montant_ligne,
+                    r.statut_code AS statut, sr.libelle AS statut_libelle, r.reserve_le,
+                    c.nom_complet AS client_nom, c.telephone AS client_telephone
+             FROM lignes_reservation lr
+             INNER JOIN reservations r ON r.id = lr.reservation_id
+             INNER JOIN clients c ON c.id = r.client_id
+             INNER JOIN statuts_reservation sr ON sr.code = r.statut_code
+             WHERE lr.trajet_id = :trajet_id AND r.deleted_at IS NULL';
+        $params = ['trajet_id' => $trajetId];
+        if ($ownerId !== null) {
+            $sql .= ' AND r.cree_par_utilisateur_id = :owner_id';
+            $params['owner_id'] = $ownerId;
+        }
+        $sql .= ' ORDER BY r.reserve_le DESC, lr.id';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getClientsForFilter(?int $ownerId = null): array
+    {
+        $sql = 'SELECT DISTINCT c.id, c.nom_complet
+             FROM clients c INNER JOIN reservations r ON r.client_id = c.id
+             WHERE r.deleted_at IS NULL';
+        $params = [];
+        if ($ownerId !== null) {
+            $sql .= ' AND r.cree_par_utilisateur_id = :owner_id';
+            $params['owner_id'] = $ownerId;
+        }
+        $sql .= ' ORDER BY c.nom_complet';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getVehiculesForFilter(?int $ownerId = null): array
+    {
+        $sql = 'SELECT DISTINCT v.id, v.immatriculation
+             FROM vehicules v
+             INNER JOIN trajets t ON t.vehicule_id = v.id
+             INNER JOIN lignes_reservation lr ON lr.trajet_id = t.id
+             INNER JOIN reservations r ON r.id = lr.reservation_id
+             WHERE r.deleted_at IS NULL';
+        $params = [];
+        if ($ownerId !== null) {
+            $sql .= ' AND r.cree_par_utilisateur_id = :owner_id';
+            $params['owner_id'] = $ownerId;
+        }
+        $sql .= ' ORDER BY v.immatriculation';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getPlacesReservees(int $trajetId, ?int $excludedReservationId = null): int
     {
-        $sql = "SELECT COALESCE(SUM(nombre_places), 0) FROM reservations
-                WHERE trajet_id = :trajet_id AND statut != 'annulee'";
+        $sql = "SELECT COALESCE(SUM(lr.nombre_places), 0)
+                FROM lignes_reservation lr
+                INNER JOIN reservations r ON r.id = lr.reservation_id
+                WHERE lr.trajet_id = :trajet_id
+                  AND r.deleted_at IS NULL
+                  AND r.statut_code IN ('en_attente', 'confirmee')";
         $params = ['trajet_id' => $trajetId];
         if ($excludedReservationId !== null) {
-            $sql .= ' AND id != :excluded_id';
+            $sql .= ' AND r.id != :excluded_id';
             $params['excluded_id'] = $excludedReservationId;
         }
-
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return (int) $stmt->fetchColumn();
     }
 
-    public function delete(int $id): bool
+    public function getStatuts(): array
+    {
+        return $this->db->query('SELECT code, libelle FROM statuts_reservation ORDER BY ordre')->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function statutExiste(string $code): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM statuts_reservation WHERE code = :code');
+        $stmt->execute(['code' => $code]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function create(array $data, array $lines): int
+    {
+        $data['reference'] = $this->generateReference();
+        $stmt = $this->db->prepare(
+            'INSERT INTO reservations
+                (reference, client_id, cree_par_utilisateur_id, montant_total, statut_code)
+             VALUES
+                (:reference, :client_id, :cree_par_utilisateur_id, :montant_total, :statut_code)'
+        );
+        $stmt->execute($data);
+        $id = (int) $this->db->lastInsertId();
+        $this->insertLines($id, $lines);
+        return $id;
+    }
+
+    public function update(int $id, array $data, array $lines): bool
+    {
+        $data['id'] = $id;
+        $stmt = $this->db->prepare(
+            'UPDATE reservations SET
+                montant_total = :montant_total,
+                statut_code = :statut_code
+             WHERE id = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute($data);
+        $this->db->prepare('DELETE FROM lignes_reservation WHERE reservation_id = :id')->execute(['id' => $id]);
+        $this->insertLines($id, $lines);
+        return true;
+    }
+
+    public function softDelete(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE reservations SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function hardDelete(int $id): bool
     {
         $stmt = $this->db->prepare('DELETE FROM reservations WHERE id = :id');
         $stmt->execute(['id' => $id]);
         return $stmt->rowCount() > 0;
     }
 
-    public function create(array $data): int
+    private function insertLines(int $reservationId, array $lines): void
     {
-        $data['reference'] = $this->generateReference();
         $stmt = $this->db->prepare(
-            'INSERT INTO reservations
-                (reference, trajet_id, client_id, nombre_places, montant_total, statut)
-             VALUES
-                (:reference, :trajet_id, :client_id, :nombre_places, :montant_total, :statut)'
+            'INSERT INTO lignes_reservation (reservation_id, trajet_id, nombre_places, prix_unitaire)
+             VALUES (:reservation_id, :trajet_id, :nombre_places, :prix_unitaire)'
         );
-        $stmt->execute($data);
-
-        return (int) $this->db->lastInsertId();
+        foreach ($lines as $line) {
+            $stmt->execute([
+                'reservation_id' => $reservationId,
+                'trajet_id' => $line['trajet_id'],
+                'nombre_places' => $line['nombre_places'],
+                'prix_unitaire' => $line['prix_unitaire'],
+            ]);
+        }
     }
 
-    public function update(int $id, array $data): bool
+    private function buildFilters(string $search, array $filters, ?int $ownerId): array
     {
-        $data['id'] = $id;
-        $stmt = $this->db->prepare(
-            'UPDATE reservations SET
-                trajet_id = :trajet_id,
-                nombre_places = :nombre_places,
-                montant_total = :montant_total,
-                statut = :statut
-             WHERE id = :id'
-        );
-        $stmt->execute($data);
+        $conditions = ['r.deleted_at IS NULL'];
+        $params = [];
+        if ($ownerId !== null) {
+            $conditions[] = 'r.cree_par_utilisateur_id = :owner_id';
+            $params['owner_id'] = $ownerId;
+        }
+        if ($search !== '') {
+            $conditions[] = '(r.reference LIKE :search OR c.nom_complet LIKE :search
+                       OR c.email LIKE :search OR c.telephone LIKE :search
+                       OR vd.nom LIKE :search OR va.nom LIKE :search OR sr.libelle LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['status'])) {
+            $conditions[] = 'r.statut_code = :status';
+            $params['status'] = $filters['status'];
+        }
+        if (!empty($filters['client_id'])) {
+            $conditions[] = 'r.client_id = :client_id';
+            $params['client_id'] = (int) $filters['client_id'];
+        }
+        if (!empty($filters['vehicle_id'])) {
+            $conditions[] = 't.vehicule_id = :vehicle_id';
+            $params['vehicle_id'] = (int) $filters['vehicle_id'];
+        }
+        if (!empty($filters['category_id'])) {
+            $conditions[] = 'v.categorie_vehicule_id = :category_id';
+            $params['category_id'] = (int) $filters['category_id'];
+        }
+        if (!empty($filters['reserved_from'])) {
+            $conditions[] = 'r.reserve_le >= :reserved_from';
+            $params['reserved_from'] = $filters['reserved_from'];
+        }
+        if (!empty($filters['reserved_to'])) {
+            $conditions[] = 'r.reserve_le < date(:reserved_to, \'+1 day\')';
+            $params['reserved_to'] = $filters['reserved_to'];
+        }
+        return [' WHERE ' . implode(' AND ', $conditions), $params];
+    }
 
-        return $stmt->rowCount() > 0;
+    private function bindFilters(PDOStatement $stmt, array $params): void
+    {
+        foreach ($params as $name => $value) {
+            $isId = in_array($name, ['owner_id', 'client_id', 'vehicle_id', 'category_id'], true);
+            $stmt->bindValue(':' . $name, $value, $isId ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
     }
 
     private function generateReference(): string

@@ -21,9 +21,9 @@ class ClientModel
                     COUNT(r.id) AS nombre_reservations,
                     MAX(r.reserve_le) AS derniere_reservation
              FROM clients c
-             LEFT JOIN reservations r ON r.client_id = c.id
+             LEFT JOIN reservations r ON r.client_id = c.id AND r.deleted_at IS NULL
              ';
-        $conditions = [];
+        $conditions = ['c.deleted_at IS NULL'];
         $params = [];
         if ($search !== '') {
             $conditions[] = '(c.nom_complet LIKE :search
@@ -36,18 +36,18 @@ class ClientModel
             $params['client_name'] = '%' . $filters['client_name'] . '%';
         }
         if (($filters['reservation_count'] ?? '') === 'none') {
-            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id)';
+            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)';
         } elseif (($filters['reservation_count'] ?? '') === 'one') {
-            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) = 1';
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL) = 1';
         } elseif (($filters['reservation_count'] ?? '') === 'multiple') {
-            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) > 1';
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL) > 1';
         }
         if (!empty($filters['last_reserved_from'])) {
-            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) >= :last_reserved_from';
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)) >= :last_reserved_from';
             $params['last_reserved_from'] = $filters['last_reserved_from'];
         }
         if (!empty($filters['last_reserved_to'])) {
-            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) <= :last_reserved_to';
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)) <= :last_reserved_to';
             $params['last_reserved_to'] = $filters['last_reserved_to'];
         }
         if ($conditions !== []) {
@@ -68,7 +68,7 @@ class ClientModel
     public function countAll(string $search = '', array $filters = []): int
     {
         $sql = 'SELECT COUNT(*) FROM clients c';
-        $conditions = [];
+        $conditions = ['c.deleted_at IS NULL'];
         $params = [];
         if ($search !== '') {
             $conditions[] = '(c.nom_complet LIKE :search
@@ -81,18 +81,18 @@ class ClientModel
             $params['client_name'] = '%' . $filters['client_name'] . '%';
         }
         if (($filters['reservation_count'] ?? '') === 'none') {
-            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id)';
+            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)';
         } elseif (($filters['reservation_count'] ?? '') === 'one') {
-            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) = 1';
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL) = 1';
         } elseif (($filters['reservation_count'] ?? '') === 'multiple') {
-            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) > 1';
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL) > 1';
         }
         if (!empty($filters['last_reserved_from'])) {
-            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) >= :last_reserved_from';
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)) >= :last_reserved_from';
             $params['last_reserved_from'] = $filters['last_reserved_from'];
         }
         if (!empty($filters['last_reserved_to'])) {
-            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) <= :last_reserved_to';
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id AND r2.deleted_at IS NULL)) <= :last_reserved_to';
             $params['last_reserved_to'] = $filters['last_reserved_to'];
         }
         if ($conditions !== []) {
@@ -114,7 +114,7 @@ class ClientModel
 
         if ($id !== false) {
             $update = $this->db->prepare(
-                'UPDATE clients SET nom_complet = :nom_complet, telephone = :telephone WHERE id = :id'
+                'UPDATE clients SET nom_complet = :nom_complet, telephone = :telephone, deleted_at = NULL WHERE id = :id'
             );
             $update->execute([
                 'nom_complet' => $data['nom_complet'],

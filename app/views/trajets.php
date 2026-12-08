@@ -50,7 +50,7 @@ $statuts = [
                             <?= htmlspecialchars($trajet['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?>
                         </td>
                         <td><?= htmlspecialchars(date('d/m/Y H:i', strtotime($trajet['date_depart'])), ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($trajet['immatriculation'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($trajet['immatriculation'], ENT_QUOTES, 'UTF-8') ?><br><small class="text-secondary"><?= htmlspecialchars($trajet['categorie_libelle'], ENT_QUOTES, 'UTF-8') ?></small></td>
                         <td><?= (int) $trajet['places_disponibles'] ?> / <?= (int) $trajet['capacite'] ?></td>
                         <td class="price"><?= number_format((int) $trajet['prix'], 0, ',', ' ') ?> Ar</td>
                         <td><span class="badge <?= $statut[1] ?>"><?= htmlspecialchars($statut[0], ENT_QUOTES, 'UTF-8') ?></span></td>

@@ -6,7 +6,7 @@ $statuts = [
     'annule' => ['Annulé', 'text-bg-danger'],
 ];
 $statut = $statuts[$trajet['statut']] ?? [$trajet['statut'], 'text-bg-secondary'];
-$statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée', 'annulee' => 'Annulée'];
+$statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée', 'terminee' => 'Terminée', 'annulee' => 'Annulée'];
 ?>
 <a class="btn btn-link px-0 mb-3" href="/trajets">← Retour aux trajets</a>
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
@@ -40,6 +40,8 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
                     <dd class="col-sm-8 price"><?= number_format((int) $trajet['prix'], 0, ',', ' ') ?> Ar</dd>
                     <dt class="col-sm-4">Places disponibles</dt>
                     <dd class="col-sm-8"><?= (int) $trajet['places_disponibles'] ?> sur <?= (int) $trajet['capacite'] ?></dd>
+                    <dt class="col-sm-4">Catégorie</dt>
+                    <dd class="col-sm-8"><span class="badge text-bg-info"><?= htmlspecialchars($trajet['categorie_libelle'], ENT_QUOTES, 'UTF-8') ?></span></dd>
                     <dt class="col-sm-4">Véhicule</dt>
                     <dd class="col-sm-8"><?= htmlspecialchars($trajet['marque'] . ' ' . $trajet['modele'] . ' · ' . $trajet['immatriculation'], ENT_QUOTES, 'UTF-8') ?></dd>
                     <dt class="col-sm-4">Chauffeur</dt>
@@ -76,11 +78,11 @@ $statutsReservation = ['en_attente' => 'En attente', 'confirmee' => 'Confirmée'
                         <tbody>
                         <?php foreach ($reservations as $reservation): ?>
                             <tr>
-                                <td><?= htmlspecialchars($reservation['reference'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><a href="/reservations/<?= (int) $reservation['id'] ?>"><?= htmlspecialchars($reservation['reference'], ENT_QUOTES, 'UTF-8') ?></a></td>
                                 <td><?= htmlspecialchars($reservation['client_nom'], ENT_QUOTES, 'UTF-8') ?><br><small class="text-secondary"><?= htmlspecialchars($reservation['client_telephone'], ENT_QUOTES, 'UTF-8') ?></small></td>
                                 <td><?= (int) $reservation['nombre_places'] ?></td>
-                                <td><?= number_format((int) $reservation['montant_total'], 0, ',', ' ') ?> Ar</td>
-                                <td><?= htmlspecialchars($statutsReservation[$reservation['statut']] ?? $reservation['statut'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= number_format((int) $reservation['montant_ligne'], 0, ',', ' ') ?> Ar</td>
+                                <td><?= htmlspecialchars($reservation['statut_libelle'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
                                     <td><a class="btn btn-sm btn-outline-primary" href="/reservations/<?= (int) $reservation['id'] ?>/modifier">Modifier</a></td>
                                 <?php endif; ?>
