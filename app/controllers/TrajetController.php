@@ -63,7 +63,8 @@ class TrajetController extends BaseController
         $reservations = [];
         if (!empty($_SESSION['user_id'])) {
             $reservationModel = new ReservationModel(Flight::db());
-            $reservations = $reservationModel->getByTrajetId((int) $id);
+            $ownerId = $this->isManager() ? null : (int) $_SESSION['user_id'];
+            $reservations = $reservationModel->getByTrajetId((int) $id, $ownerId);
         }
 
         $this->render('trajet-details', [

@@ -131,7 +131,6 @@ class DashboardModel
 
     private function getReservationsParMois(int $days): array
     {
-        $months = $days === 365 ? 12 : (int) ceil($days / 30);
         $stmt = $this->db->prepare(
             "SELECT strftime('%Y-%m', reserve_le) AS mois, COUNT(*) AS nombre
              FROM reservations
@@ -145,10 +144,13 @@ class DashboardModel
             $parMois[$ligne['mois']] = (int) $ligne['nombre'];
         }
 
-        $date = new DateTime('first day of this month');
-        $date->sub(new DateInterval('P' . ($months - 1) . 'M'));
+        $startDate = new DateTime('today');
+        $startDate->sub(new DateInterval('P' . ($days - 1) . 'D'));
+        $date = (new DateTime('first day of this month'))
+            ->setDate((int) $startDate->format('Y'), (int) $startDate->format('m'), 1);
+        $endDate = new DateTime('first day of this month');
         $resultat = [];
-        for ($i = 0; $i < $months; $i++) {
+        while ($date <= $endDate) {
             $cle = $date->format('Y-m');
             $resultat[] = [
                 'jour' => $cle,

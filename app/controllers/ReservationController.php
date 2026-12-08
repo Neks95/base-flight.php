@@ -333,8 +333,13 @@ class ReservationController extends BaseController
         $seenTrips = [];
         $total = 0;
         $existingTripIds = [];
+        $existingPrices = [];
         if ($existing !== null) {
-            $existingTripIds = array_map('intval', array_column($reservationModel->getLines((int) $existing['id']), 'trajet_id'));
+            foreach ($reservationModel->getLines((int) $existing['id']) as $existingLine) {
+                $tripId = (int) $existingLine['trajet_id'];
+                $existingTripIds[] = $tripId;
+                $existingPrices[$tripId] = (int) $existingLine['prix_unitaire'];
+            }
         }
 
         foreach ($input['lignes'] as $index => $line) {
@@ -377,12 +382,14 @@ class ReservationController extends BaseController
             }
 
             if (empty($lineErrors[$index]) && $trajet !== null && $places !== false) {
+                $tripId = (int) $trajet['id'];
+                $unitPrice = $existingPrices[$tripId] ?? (int) $trajet['prix'];
                 $lines[] = [
-                    'trajet_id' => (int) $trajet['id'],
+                    'trajet_id' => $tripId,
                     'nombre_places' => (int) $places,
-                    'prix_unitaire' => (int) $trajet['prix'],
+                    'prix_unitaire' => $unitPrice,
                 ];
-                $total += (int) $trajet['prix'] * (int) $places;
+                $total += $unitPrice * (int) $places;
             }
         }
 
