@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use Flight;
+use DateTimeImmutable;
 
 abstract class BaseController
 {
@@ -30,6 +31,29 @@ abstract class BaseController
     protected function searchTerm(): string
     {
         return trim((string) ($_GET['q'] ?? ''));
+    }
+
+    protected function filterValue(string $key, array $allowedValues): string
+    {
+        $value = trim((string) ($_GET[$key] ?? ''));
+        return in_array($value, $allowedValues, true) ? $value : '';
+    }
+
+    protected function dateFilterValue(string $key): string
+    {
+        $value = trim((string) ($_GET[$key] ?? ''));
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : '';
+    }
+
+    protected function textFilterValue(string $key, int $maxLength = 100): string
+    {
+        $value = $_GET[$key] ?? '';
+        if (!is_scalar($value)) {
+            return '';
+        }
+
+        return substr(trim((string) $value), 0, $maxLength);
     }
 
     protected function startSession(): void

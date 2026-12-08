@@ -15,7 +15,7 @@ class ClientModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
     {
         $sql = 'SELECT c.id, c.nom_complet, c.email, c.telephone, c.cree_le,
                     COUNT(r.id) AS nombre_reservations,
@@ -23,15 +23,40 @@ class ClientModel
              FROM clients c
              LEFT JOIN reservations r ON r.client_id = c.id
              ';
+        $conditions = [];
+        $params = [];
         if ($search !== '') {
-            $sql .= 'WHERE c.nom_complet LIKE :search
+            $conditions[] = '(c.nom_complet LIKE :search
                       OR c.email LIKE :search
-                      OR c.telephone LIKE :search ';
+                      OR c.telephone LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['client_name'])) {
+            $conditions[] = 'c.nom_complet LIKE :client_name';
+            $params['client_name'] = '%' . $filters['client_name'] . '%';
+        }
+        if (($filters['reservation_count'] ?? '') === 'none') {
+            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id)';
+        } elseif (($filters['reservation_count'] ?? '') === 'one') {
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) = 1';
+        } elseif (($filters['reservation_count'] ?? '') === 'multiple') {
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) > 1';
+        }
+        if (!empty($filters['last_reserved_from'])) {
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) >= :last_reserved_from';
+            $params['last_reserved_from'] = $filters['last_reserved_from'];
+        }
+        if (!empty($filters['last_reserved_to'])) {
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) <= :last_reserved_to';
+            $params['last_reserved_to'] = $filters['last_reserved_to'];
+        }
+        if ($conditions !== []) {
+            $sql .= 'WHERE ' . implode(' AND ', $conditions) . ' ';
         }
         $sql .= 'GROUP BY c.id ORDER BY c.nom_complet, c.id LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
-        if ($search !== '') {
-            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
         }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
@@ -40,17 +65,42 @@ class ClientModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(string $search = ''): int
+    public function countAll(string $search = '', array $filters = []): int
     {
         $sql = 'SELECT COUNT(*) FROM clients c';
+        $conditions = [];
+        $params = [];
         if ($search !== '') {
-            $sql .= ' WHERE c.nom_complet LIKE :search
+            $conditions[] = '(c.nom_complet LIKE :search
                       OR c.email LIKE :search
-                      OR c.telephone LIKE :search';
+                      OR c.telephone LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['client_name'])) {
+            $conditions[] = 'c.nom_complet LIKE :client_name';
+            $params['client_name'] = '%' . $filters['client_name'] . '%';
+        }
+        if (($filters['reservation_count'] ?? '') === 'none') {
+            $conditions[] = 'NOT EXISTS (SELECT 1 FROM reservations r2 WHERE r2.client_id = c.id)';
+        } elseif (($filters['reservation_count'] ?? '') === 'one') {
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) = 1';
+        } elseif (($filters['reservation_count'] ?? '') === 'multiple') {
+            $conditions[] = '(SELECT COUNT(*) FROM reservations r2 WHERE r2.client_id = c.id) > 1';
+        }
+        if (!empty($filters['last_reserved_from'])) {
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) >= :last_reserved_from';
+            $params['last_reserved_from'] = $filters['last_reserved_from'];
+        }
+        if (!empty($filters['last_reserved_to'])) {
+            $conditions[] = 'date((SELECT MAX(r2.reserve_le) FROM reservations r2 WHERE r2.client_id = c.id)) <= :last_reserved_to';
+            $params['last_reserved_to'] = $filters['last_reserved_to'];
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $stmt = $this->db->prepare($sql);
-        if ($search !== '') {
-            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
         }
         $stmt->execute();
         return (int) $stmt->fetchColumn();

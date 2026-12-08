@@ -52,6 +52,8 @@ php runway seed
 
 Le fichier SQLite est ignoré par Git : le schéma et les données de démonstration sont les sources versionnées.
 
+Pour mettre à niveau une base existante dont les trajets stockent encore les noms de villes, sauvegardez-la, exécutez `database/schema.sql`, puis exécutez une seule fois `database/migrations/001_villes.sql`. Les villes de démonstration et les trajets correspondants restent définis dans `database/seed.sql`.
+
 ## Comptes de démonstration
 
 | Rôle | E-mail | Mot de passe |

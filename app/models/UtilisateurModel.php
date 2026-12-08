@@ -16,19 +16,29 @@ class UtilisateurModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = ''): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
     {
         $sql = 'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le FROM utilisateurs';
+        $conditions = [];
+        $params = [];
         if ($search !== '') {
-            $sql .= ' WHERE nom_complet LIKE :search
+            $conditions[] = '(nom_complet LIKE :search
                       OR email LIKE :search
                       OR telephone LIKE :search
-                      OR role LIKE :search';
+                      OR role LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['role'])) {
+            $conditions[] = 'role = :role';
+            $params['role'] = $filters['role'];
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
-        if ($search !== '') {
-            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
         }
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
@@ -37,18 +47,28 @@ class UtilisateurModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(string $search = ''): int
+    public function countAll(string $search = '', array $filters = []): int
     {
         $sql = 'SELECT COUNT(*) FROM utilisateurs';
+        $conditions = [];
+        $params = [];
         if ($search !== '') {
-            $sql .= ' WHERE nom_complet LIKE :search
+            $conditions[] = '(nom_complet LIKE :search
                       OR email LIKE :search
                       OR telephone LIKE :search
-                      OR role LIKE :search';
+                      OR role LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['role'])) {
+            $conditions[] = 'role = :role';
+            $params['role'] = $filters['role'];
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $stmt = $this->db->prepare($sql);
-        if ($search !== '') {
-            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
         }
         $stmt->execute();
         return (int) $stmt->fetchColumn();

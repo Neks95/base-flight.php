@@ -20,12 +20,31 @@ class ReservationController extends BaseController
 
         $model = new ReservationModel(Flight::db());
         $search = $this->searchTerm();
-        $pagination = $this->paginationData($model->countAll($search));
+        $clients = $model->getClientsForFilter();
+        $vehicles = $model->getVehiculesForFilter();
+        $clientIds = array_map(static fn(array $client): string => (string) $client['id'], $clients);
+        $vehicleIds = array_map(static fn(array $vehicle): string => (string) $vehicle['id'], $vehicles);
+        $filters = [
+            'status' => $this->filterValue('status', ['en_attente', 'confirmee', 'annulee']),
+            'client_id' => $this->filterValue('client_id', $clientIds),
+            'vehicle_id' => $this->filterValue('vehicle_id', $vehicleIds),
+            'reserved_from' => $this->dateFilterValue('reserved_from'),
+            'reserved_to' => $this->dateFilterValue('reserved_to'),
+        ];
+        $pagination = $this->paginationData($model->countAll($search, $filters));
         $this->render('reservations', [
             'page_title' => 'Réservations',
-            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset'], $search),
+            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset'], $search, $filters),
             'pagination' => $pagination,
             'search' => $search,
+            'filters' => $filters,
+            'filter_fields' => [
+                'status' => ['label' => 'Statut', 'options' => ['en_attente' => 'En attente', 'confirmee' => 'Confirmée', 'annulee' => 'Annulée']],
+                'client_id' => ['label' => 'Client', 'options' => array_column($clients, 'nom_complet', 'id')],
+                'vehicle_id' => ['label' => 'Véhicule', 'options' => array_column($vehicles, 'immatriculation', 'id')],
+                'reserved_from' => ['label' => 'Réservée à partir du', 'type' => 'date'],
+                'reserved_to' => ['label' => 'Réservée jusqu’au', 'type' => 'date'],
+            ],
         ]);
     }
 

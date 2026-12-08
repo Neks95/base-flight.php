@@ -17,12 +17,31 @@ class TrajetController extends BaseController
         $this->startSession();
         $trajetModel = new TrajetModel(Flight::db());
         $search = $this->searchTerm();
-        $pagination = $this->paginationData($trajetModel->countAll($search));
+        $cities = $trajetModel->getVilles();
+        $cityIds = array_map(static fn(array $city): string => (string) $city['id'], $cities);
+        $vehicles = $trajetModel->getVehiculesUtilises();
+        $vehicleIds = array_map(static fn(array $vehicle): string => (string) $vehicle['id'], $vehicles);
+        $filters = [
+            'status' => $this->filterValue('status', ['programme', 'en_cours', 'termine', 'annule']),
+            'city_id' => $this->filterValue('city_id', $cityIds),
+            'vehicle_id' => $this->filterValue('vehicle_id', $vehicleIds),
+            'departure_from' => $this->dateFilterValue('departure_from'),
+            'departure_to' => $this->dateFilterValue('departure_to'),
+        ];
+        $pagination = $this->paginationData($trajetModel->countAll($search, $filters));
         $this->render('trajets', [
             'page_title' => 'Trajets',
-            'trajets' => $trajetModel->getAll($pagination['page_size'], $pagination['offset'], $search),
+            'trajets' => $trajetModel->getAll($pagination['page_size'], $pagination['offset'], $search, $filters),
             'pagination' => $pagination,
             'search' => $search,
+            'filters' => $filters,
+            'filter_fields' => [
+                'status' => ['label' => 'Statut', 'options' => ['programme' => 'Programmé', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'annule' => 'Annulé']],
+                'city_id' => ['label' => 'Ville de départ ou d’arrivée', 'options' => array_column($cities, 'nom', 'id')],
+                'vehicle_id' => ['label' => 'Véhicule', 'options' => array_column($vehicles, 'immatriculation', 'id')],
+                'departure_from' => ['label' => 'Départ à partir du', 'type' => 'date'],
+                'departure_to' => ['label' => 'Départ jusqu’au', 'type' => 'date'],
+            ],
         ]);
     }
 
@@ -57,8 +76,8 @@ class TrajetController extends BaseController
         }
 
         $this->renderForm([
-            'ville_depart' => '',
-            'ville_arrivee' => '',
+            'ville_depart_id' => '',
+            'ville_arrivee_id' => '',
             'date_depart' => date('Y-m-d\TH:i', strtotime('+1 day')),
             'prix' => '',
             'vehicule_id' => '',
@@ -213,8 +232,8 @@ class TrajetController extends BaseController
     {
         $data = Flight::app()->request()->data;
         return [
-            'ville_depart' => trim((string) ($data->ville_depart ?? '')),
-            'ville_arrivee' => trim((string) ($data->ville_arrivee ?? '')),
+            'ville_depart_id' => trim((string) ($data->ville_depart_id ?? '')),
+            'ville_arrivee_id' => trim((string) ($data->ville_arrivee_id ?? '')),
             'date_depart' => trim((string) ($data->date_depart ?? '')),
             'prix' => trim((string) ($data->prix ?? '')),
             'vehicule_id' => trim((string) ($data->vehicule_id ?? '')),
@@ -227,14 +246,15 @@ class TrajetController extends BaseController
     private function validate(array $input, TrajetModel $model, ?int $trajetId = null): array
     {
         $errors = [];
-        foreach (['ville_depart', 'ville_arrivee'] as $field) {
-            if ($input[$field] === '') {
-                $errors[$field] = 'Ce champ est obligatoire.';
-            } elseif (strlen($input[$field]) > 100) {
-                $errors[$field] = 'Ce champ ne doit pas dépasser 100 caractères.';
-            }
+        $villeDepartId = filter_var($input['ville_depart_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($villeDepartId === false || !$model->villeExiste((int) $villeDepartId)) {
+            $errors['ville_depart_id'] = 'Sélectionnez une ville de départ valide.';
         }
-        if ($input['ville_depart'] !== '' && strcasecmp($input['ville_depart'], $input['ville_arrivee']) === 0) {
+        $villeArriveeId = filter_var($input['ville_arrivee_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($villeArriveeId === false || !$model->villeExiste((int) $villeArriveeId)) {
+            $errors['ville_arrivee_id'] = 'Sélectionnez une ville d’arrivée valide.';
+        }
+        if ($villeDepartId !== false && $villeArriveeId !== false && (int) $villeDepartId === (int) $villeArriveeId) {
             $errors['ville_arrivee'] = 'La ville d’arrivée doit être différente de la ville de départ.';
         }
 
@@ -275,8 +295,8 @@ class TrajetController extends BaseController
         }
 
         $data = [
-            'ville_depart' => $input['ville_depart'],
-            'ville_arrivee' => $input['ville_arrivee'],
+            'ville_depart_id' => $villeDepartId !== false ? (int) $villeDepartId : 0,
+            'ville_arrivee_id' => $villeArriveeId !== false ? (int) $villeArriveeId : 0,
             'date_depart' => $date !== false ? $date->format('Y-m-d H:i:s') : $input['date_depart'],
             'prix' => $prix !== false ? (int) $prix : 0,
             'vehicule_id' => $vehiculeId !== false ? (int) $vehiculeId : 0,
@@ -298,6 +318,7 @@ class TrajetController extends BaseController
             'trajet_id' => $id,
             'vehicules' => $model->getVehicules(),
             'chauffeurs' => $model->getChauffeurs(),
+            'villes' => $model->getVilles(),
         ]);
     }
 }
