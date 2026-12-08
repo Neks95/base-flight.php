@@ -16,9 +16,11 @@ class TrajetController extends BaseController
     {
         $this->startSession();
         $trajetModel = new TrajetModel(Flight::db());
+        $pagination = $this->paginationData($trajetModel->countAll());
         $this->render('trajets', [
             'page_title' => 'Trajets',
-            'trajets' => $trajetModel->getAll(),
+            'trajets' => $trajetModel->getAll($pagination['page_size'], $pagination['offset']),
+            'pagination' => $pagination,
         ]);
     }
 

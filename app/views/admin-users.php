@@ -22,3 +22,4 @@
         </table>
     </div></div>
 <?php endif; ?>
+<?php include __DIR__ . '/pagination.php'; ?>

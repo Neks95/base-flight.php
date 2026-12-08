@@ -16,9 +16,11 @@ class ClientController extends BaseController
         }
 
         $model = new ClientModel(Flight::db());
+        $pagination = $this->paginationData($model->countAll());
         $this->render('clients', [
             'page_title' => 'Clients',
-            'clients' => $model->getAll(),
+            'clients' => $model->getAll($pagination['page_size'], $pagination['offset']),
+            'pagination' => $pagination,
         ]);
     }
 }

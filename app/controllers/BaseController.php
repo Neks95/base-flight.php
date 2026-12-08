@@ -8,6 +8,25 @@ use Flight;
 
 abstract class BaseController
 {
+    private const PAGE_SIZE = 20;
+
+    protected function paginationData(int $totalItems): array
+    {
+        $totalPages = max(1, (int) ceil($totalItems / self::PAGE_SIZE));
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, [
+            'options' => ['default' => 1, 'min_range' => 1],
+        ]);
+        $page = min((int) $page, $totalPages);
+
+        return [
+            'page' => $page,
+            'page_size' => self::PAGE_SIZE,
+            'total_pages' => $totalPages,
+            'total_items' => $totalItems,
+            'offset' => ($page - 1) * self::PAGE_SIZE,
+        ];
+    }
+
     protected function startSession(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {

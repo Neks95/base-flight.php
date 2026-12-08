@@ -19,9 +19,11 @@ class ReservationController extends BaseController
         }
 
         $model = new ReservationModel(Flight::db());
+        $pagination = $this->paginationData($model->countAll());
         $this->render('reservations', [
             'page_title' => 'Réservations',
-            'reservations' => $model->getAll(),
+            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset']),
+            'pagination' => $pagination,
         ]);
     }
 

@@ -30,10 +30,18 @@ class TrajetModel
         $this->db = $db;
     }
 
-    public function getAll(): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
     {
-        $stmt = $this->db->query(self::SELECT_TRAJET . ' ORDER BY t.date_depart DESC');
+        $stmt = $this->db->prepare(self::SELECT_TRAJET . ' ORDER BY t.date_depart DESC, t.id DESC LIMIT :limit OFFSET :offset');
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM trajets')->fetchColumn();
     }
 
     public function getReservables(): array

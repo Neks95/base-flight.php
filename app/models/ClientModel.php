@@ -15,19 +15,28 @@ class ClientModel
         $this->db = $db;
     }
 
-    public function getAll(): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
             'SELECT c.id, c.nom_complet, c.email, c.telephone, c.cree_le,
                     COUNT(r.id) AS nombre_reservations,
                     MAX(r.reserve_le) AS derniere_reservation
              FROM clients c
              LEFT JOIN reservations r ON r.client_id = c.id
              GROUP BY c.id
-             ORDER BY c.nom_complet'
+             ORDER BY c.nom_complet, c.id
+             LIMIT :limit OFFSET :offset'
         );
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM clients')->fetchColumn();
     }
 
     public function createOrUpdate(array $data): int

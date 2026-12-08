@@ -15,19 +15,28 @@ class ReservationModel
         $this->db = $db;
     }
 
-    public function getAll(): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
             'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
                     c.nom_complet AS client_nom, c.email AS client_email, c.telephone AS client_telephone,
                     t.id AS trajet_id, t.ville_depart, t.ville_arrivee, t.date_depart
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
              INNER JOIN trajets t ON t.id = r.trajet_id
-             ORDER BY r.reserve_le DESC, r.id DESC'
+             ORDER BY r.reserve_le DESC, r.id DESC
+             LIMIT :limit OFFSET :offset'
         );
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM reservations')->fetchColumn();
     }
 
     public function getById(int $id): ?array

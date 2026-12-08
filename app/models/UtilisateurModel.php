@@ -16,15 +16,24 @@ class UtilisateurModel
         $this->db = $db;
     }
 
-    public function getAll(): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0): array
     {
-        $stmt = $this->db->query(
+        $stmt = $this->db->prepare(
             'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le
              FROM utilisateurs
-             ORDER BY id DESC'
+             ORDER BY id DESC
+             LIMIT :limit OFFSET :offset'
         );
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn();
     }
 
     public function getById(int $id): ?array

@@ -70,64 +70,6 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE RESTRICT
 );
 
-CREATE INDEX IF NOT EXISTS idx_trajets_date_depart ON trajets(date_depart);
-CREATE INDEX IF NOT EXISTS idx_trajets_statut ON trajets(statut);
-CREATE INDEX IF NOT EXISTS idx_trajets_vehicule_id ON trajets(vehicule_id);
-CREATE INDEX IF NOT EXISTS idx_trajets_chauffeur_id ON trajets(chauffeur_id);
-CREATE INDEX IF NOT EXISTS idx_reservations_trajet_id ON reservations(trajet_id);
-CREATE INDEX IF NOT EXISTS idx_reservations_client_id ON reservations(client_id);
-CREATE INDEX IF NOT EXISTS idx_reservations_statut ON reservations(statut);
-CREATE INDEX IF NOT EXISTS idx_reservations_reserve_le ON reservations(reserve_le);
 
--- Dernier rempart contre la surréservation, y compris hors de l'application.
-CREATE TRIGGER IF NOT EXISTS verifier_capacite_reservation_insert
-BEFORE INSERT ON reservations
-FOR EACH ROW
-WHEN NEW.statut != 'annulee'
-    AND (
-        SELECT v.nombre_places
-        FROM trajets t
-        INNER JOIN vehicules v ON v.id = t.vehicule_id
-        WHERE t.id = NEW.trajet_id
-    ) < COALESCE((
-        SELECT SUM(r.nombre_places)
-        FROM reservations r
-        WHERE r.trajet_id = NEW.trajet_id AND r.statut != 'annulee'
-    ), 0) + NEW.nombre_places
-BEGIN
-    SELECT RAISE(ABORT, 'CAPACITE_RESERVATION_DEPASSEE');
-END;
 
-CREATE TRIGGER IF NOT EXISTS verifier_capacite_reservation_update
-BEFORE UPDATE OF trajet_id, nombre_places, statut ON reservations
-FOR EACH ROW
-WHEN NEW.statut != 'annulee'
-    AND (
-        SELECT v.nombre_places
-        FROM trajets t
-        INNER JOIN vehicules v ON v.id = t.vehicule_id
-        WHERE t.id = NEW.trajet_id
-    ) < COALESCE((
-        SELECT SUM(r.nombre_places)
-        FROM reservations r
-        WHERE r.trajet_id = NEW.trajet_id
-            AND r.statut != 'annulee'
-            AND r.id != OLD.id
-    ), 0) + NEW.nombre_places
-BEGIN
-    SELECT RAISE(ABORT, 'CAPACITE_RESERVATION_DEPASSEE');
-END;
 
-CREATE TRIGGER IF NOT EXISTS verifier_capacite_vehicule_trajet
-BEFORE UPDATE OF vehicule_id ON trajets
-FOR EACH ROW
-WHEN (
-    SELECT v.nombre_places FROM vehicules v WHERE v.id = NEW.vehicule_id
-) < COALESCE((
-    SELECT SUM(r.nombre_places)
-    FROM reservations r
-    WHERE r.trajet_id = OLD.id AND r.statut != 'annulee'
-), 0)
-BEGIN
-    SELECT RAISE(ABORT, 'VEHICULE_TROP_PETIT');
-END;
