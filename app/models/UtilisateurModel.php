@@ -16,15 +16,62 @@ class UtilisateurModel
         $this->db = $db;
     }
 
-    public function getAll(): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
     {
-        $stmt = $this->db->query(
-            'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le
-             FROM utilisateurs
-             ORDER BY id DESC'
-        );
+        $sql = 'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le FROM utilisateurs';
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $conditions[] = '(nom_complet LIKE :search
+                      OR email LIKE :search
+                      OR telephone LIKE :search
+                      OR role LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['role'])) {
+            $conditions[] = 'role = :role';
+            $params['role'] = $filters['role'];
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countAll(string $search = '', array $filters = []): int
+    {
+        $sql = 'SELECT COUNT(*) FROM utilisateurs';
+        $conditions = [];
+        $params = [];
+        if ($search !== '') {
+            $conditions[] = '(nom_complet LIKE :search
+                      OR email LIKE :search
+                      OR telephone LIKE :search
+                      OR role LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+        if (!empty($filters['role'])) {
+            $conditions[] = 'role = :role';
+            $params['role'] = $filters['role'];
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function getById(int $id): ?array

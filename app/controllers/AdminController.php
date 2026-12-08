@@ -16,9 +16,18 @@ class AdminController extends BaseController
         }
 
         $utilisateurModel = new UtilisateurModel(Flight::db());
+        $search = $this->searchTerm();
+        $filters = ['role' => $this->filterValue('role', ['visiteur', 'utilisateur', 'gestionnaire', 'administrateur'])];
+        $pagination = $this->paginationData($utilisateurModel->countAll($search, $filters));
         $this->render('admin-users', [
             'page_title' => 'Utilisateurs',
-            'utilisateurs' => $utilisateurModel->getAll(),
+            'utilisateurs' => $utilisateurModel->getAll($pagination['page_size'], $pagination['offset'], $search, $filters),
+            'pagination' => $pagination,
+            'search' => $search,
+            'filters' => $filters,
+            'filter_fields' => [
+                'role' => ['label' => 'Rôle', 'options' => ['visiteur' => 'Visiteur', 'utilisateur' => 'Utilisateur', 'gestionnaire' => 'Gestionnaire', 'administrateur' => 'Administrateur']],
+            ],
         ]);
     }
 

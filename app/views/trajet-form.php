@@ -15,14 +15,20 @@ $statuts = ['programme' => 'Programmé', 'en_cours' => 'En cours', 'termine' => 
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="ville_depart" class="form-label">Ville de départ *</label>
-                        <input id="ville_depart" name="ville_depart" type="text" maxlength="100" class="form-control <?= isset($errors['ville_depart']) ? 'is-invalid' : '' ?>" value="<?= htmlspecialchars($trajet['ville_depart'], ENT_QUOTES, 'UTF-8') ?>" required autofocus>
-                        <?php if (isset($errors['ville_depart'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['ville_depart'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                        <label for="ville_depart_id" class="form-label">Ville de départ *</label>
+                        <select id="ville_depart_id" name="ville_depart_id" class="form-select <?= isset($errors['ville_depart_id']) ? 'is-invalid' : '' ?>" required autofocus>
+                            <option value="">Sélectionner une ville</option>
+                            <?php foreach ($villes as $ville): ?><option value="<?= (int) $ville['id'] ?>" <?= (string) ($trajet['ville_depart_id'] ?? '') === (string) $ville['id'] ? 'selected' : '' ?>><?= htmlspecialchars($ville['nom'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['ville_depart_id'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['ville_depart_id'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label for="ville_arrivee" class="form-label">Ville d’arrivée *</label>
-                        <input id="ville_arrivee" name="ville_arrivee" type="text" maxlength="100" class="form-control <?= isset($errors['ville_arrivee']) ? 'is-invalid' : '' ?>" value="<?= htmlspecialchars($trajet['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?>" required>
-                        <?php if (isset($errors['ville_arrivee'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                        <label for="ville_arrivee_id" class="form-label">Ville d’arrivée *</label>
+                        <select id="ville_arrivee_id" name="ville_arrivee_id" class="form-select <?= isset($errors['ville_arrivee_id']) || isset($errors['ville_arrivee']) ? 'is-invalid' : '' ?>" required>
+                            <option value="">Sélectionner une ville</option>
+                            <?php foreach ($villes as $ville): ?><option value="<?= (int) $ville['id'] ?>" <?= (string) ($trajet['ville_arrivee_id'] ?? '') === (string) $ville['id'] ? 'selected' : '' ?>><?= htmlspecialchars($ville['nom'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['ville_arrivee_id'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['ville_arrivee_id'], ENT_QUOTES, 'UTF-8') ?></div><?php elseif (isset($errors['ville_arrivee'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                     </div>
                 </div>
                 <div class="row">

@@ -93,10 +93,12 @@ class DashboardModel
         $stmt = $this->db->query(
             'SELECT r.id, r.reference, r.nombre_places, r.montant_total, r.statut, r.reserve_le,
                     c.nom_complet AS client_nom,
-                    t.id AS trajet_id, t.ville_depart, t.ville_arrivee
+                    t.id AS trajet_id, vd.nom AS ville_depart, va.nom AS ville_arrivee
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
              INNER JOIN trajets t ON t.id = r.trajet_id
+             INNER JOIN villes vd ON vd.id = t.ville_depart_id
+             INNER JOIN villes va ON va.id = t.ville_arrivee_id
              ORDER BY r.reserve_le DESC, r.id DESC
              LIMIT ' . $limite
         );

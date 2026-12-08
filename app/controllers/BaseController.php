@@ -5,9 +5,57 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use Flight;
+use DateTimeImmutable;
 
 abstract class BaseController
 {
+    private const PAGE_SIZE = 20;
+
+    protected function paginationData(int $totalItems): array
+    {
+        $totalPages = max(1, (int) ceil($totalItems / self::PAGE_SIZE));
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, [
+            'options' => ['default' => 1, 'min_range' => 1],
+        ]);
+        $page = min((int) $page, $totalPages);
+
+        return [
+            'page' => $page,
+            'page_size' => self::PAGE_SIZE,
+            'total_pages' => $totalPages,
+            'total_items' => $totalItems,
+            'offset' => ($page - 1) * self::PAGE_SIZE,
+        ];
+    }
+
+    protected function searchTerm(): string
+    {
+        return trim((string) ($_GET['q'] ?? ''));
+    }
+
+    protected function filterValue(string $key, array $allowedValues): string
+    {
+        $value = trim((string) ($_GET[$key] ?? ''));
+        return in_array($value, $allowedValues, true) ? $value : '';
+    }
+
+    protected function dateFilterValue(string $key): string
+    {
+        $value = trim((string) ($_GET[$key] ?? ''));
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : '';
+    }
+
+    protected function textFilterValue(string $key, int $maxLength = 100): string
+    {
+        $value = $_GET[$key] ?? '';
+        if (!is_scalar($value)) {
+            return '';
+        }
+
+        return substr(trim((string) $value), 0, $maxLength);
+    }
+
     protected function startSession(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {

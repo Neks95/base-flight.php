@@ -2,6 +2,7 @@
     <h1 class="h2">Utilisateurs</h1>
     <p class="text-secondary mb-0">Comptes autorisés à utiliser l’application.</p>
 </div>
+<?php include __DIR__ . '/search-form.php'; ?>
 <?php if (empty($utilisateurs)): ?>
     <div class="empty-state"><p class="mb-0">Aucun utilisateur inscrit.</p></div>
 <?php else: ?>
@@ -22,3 +23,4 @@
         </table>
     </div></div>
 <?php endif; ?>
+<?php include __DIR__ . '/pagination.php'; ?>
