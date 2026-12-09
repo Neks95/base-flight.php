@@ -31,12 +31,7 @@ $statuts = [
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                 <tr>
-                    <th scope="col">Itinéraire</th>
-                    <th scope="col">Départ</th>
-                    <th scope="col">Véhicule</th>
-                    <th scope="col">Places</th>
-                    <th scope="col">Tarif</th>
-                    <th scope="col">Statut</th>
+                    <?php foreach (['itineraire' => 'Itinéraire', 'date_depart' => 'Départ', 'vehicule' => 'Véhicule', 'places' => 'Places', 'prix' => 'Tarif', 'statut' => 'Statut'] as $sort_key => $sort_label): include __DIR__ . '/sort-header.php'; endforeach; ?>
                     <th scope="col"><span class="visually-hidden">Action</span></th>
                 </tr>
                 </thead>

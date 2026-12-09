@@ -56,6 +56,21 @@ abstract class BaseController
         return substr(trim((string) $value), 0, $maxLength);
     }
 
+    protected function sortData(array $allowedColumns, string $defaultSort, string $defaultDirection = 'asc'): array
+    {
+        $sort = $_GET['sort'] ?? $defaultSort;
+        if (!is_string($sort) || !array_key_exists($sort, $allowedColumns)) {
+            $sort = $defaultSort;
+        }
+
+        $direction = $_GET['dir'] ?? $defaultDirection;
+        if (!is_string($direction) || !in_array($direction, ['asc', 'desc'], true)) {
+            $direction = $defaultDirection;
+        }
+
+        return ['sort' => $sort, 'direction' => $direction, 'sort_fields' => $allowedColumns];
+    }
+
     protected function startSession(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {

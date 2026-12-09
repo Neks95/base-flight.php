@@ -40,10 +40,16 @@ class TrajetModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = [], string $sort = 'date_depart', string $direction = 'desc'): array
     {
         [$where, $params] = $this->buildFilters($search, $filters);
-        $sql = self::SELECT_TRAJET . $where . ' ORDER BY t.date_depart DESC, t.id DESC LIMIT :limit OFFSET :offset';
+        $sortColumns = [
+            'itineraire' => 'vd.nom', 'date_depart' => 't.date_depart', 'vehicule' => 'v.immatriculation',
+            'places' => 'places_disponibles', 'prix' => 't.prix_place', 'statut' => 'st.libelle',
+        ];
+        $sortExpression = $sortColumns[$sort] ?? $sortColumns['date_depart'];
+        $direction = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+        $sql = self::SELECT_TRAJET . $where . ' ORDER BY ' . $sortExpression . ' ' . $direction . ', t.id DESC LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
         $this->bindFilters($stmt, $params);
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);

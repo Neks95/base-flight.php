@@ -1,4 +1,6 @@
-<form method="get" class="card card-body mb-3" role="search">
+<form method="get" class="card card-body mb-3" role="search" data-debounce-search>
+    <?php if (!empty($sort)): ?><input type="hidden" name="sort" value="<?= htmlspecialchars($sort, ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+    <?php if (!empty($dir)): ?><input type="hidden" name="dir" value="<?= htmlspecialchars($dir, ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
     <div class="row g-2 align-items-end">
         <div class="col-12 col-lg">
             <label for="list-search" class="form-label">Rechercher dans la liste</label>

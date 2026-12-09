@@ -14,7 +14,7 @@
 <?php else: ?>
     <div class="card"><div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead class="table-light"><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Réservations</th><th>Dernière réservation</th></tr></thead>
+            <thead class="table-light"><tr><?php foreach (['nom' => 'Nom', 'email' => 'E-mail', 'telephone' => 'Téléphone', 'reservations' => 'Réservations', 'derniere_reservation' => 'Dernière réservation'] as $sort_key => $sort_label): include __DIR__ . '/sort-header.php'; endforeach; ?></tr></thead>
             <tbody>
             <?php foreach ($clients as $client): ?>
                 <tr>

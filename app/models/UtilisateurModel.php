@@ -16,7 +16,7 @@ class UtilisateurModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = [], string $sort = 'id', string $direction = 'desc'): array
     {
         $sql = 'SELECT id, nom_complet, email, telephone, role, notifications_email, inscrit_le FROM utilisateurs';
         $conditions = [];
@@ -35,7 +35,10 @@ class UtilisateurModel
         if ($conditions !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
-        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
+        $sortColumns = ['id' => 'id', 'nom' => 'nom_complet', 'email' => 'email', 'telephone' => 'telephone', 'role' => 'role'];
+        $sortExpression = $sortColumns[$sort] ?? $sortColumns['id'];
+        $direction = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+        $sql .= ' ORDER BY ' . $sortExpression . ' ' . $direction . ', id DESC LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
         foreach ($params as $name => $value) {
             $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);

@@ -8,7 +8,7 @@
     foreach ([
         'q', 'status', 'city_id', 'vehicle_id', 'departure_from', 'departure_to',
         'client_id', 'reserved_from', 'reserved_to', 'client_name', 'reservation_count',
-        'last_reserved_from', 'last_reserved_to', 'role', 'category_id',
+        'last_reserved_from', 'last_reserved_to', 'role', 'category_id', 'sort', 'dir',
     ] as $key) {
         if (isset($_GET[$key]) && is_scalar($_GET[$key]) && (string) $_GET[$key] !== '') {
             $queryParameters[$key] = (string) $_GET[$key];

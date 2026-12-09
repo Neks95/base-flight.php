@@ -15,7 +15,7 @@ class ClientModel
         $this->db = $db;
     }
 
-    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = []): array
+    public function getAll(int $limit = PHP_INT_MAX, int $offset = 0, string $search = '', array $filters = [], string $sort = 'nom', string $direction = 'asc'): array
     {
         $sql = 'SELECT c.id, c.nom_complet, c.email, c.telephone, c.cree_le,
                     COUNT(r.id) AS nombre_reservations,
@@ -53,7 +53,13 @@ class ClientModel
         if ($conditions !== []) {
             $sql .= 'WHERE ' . implode(' AND ', $conditions) . ' ';
         }
-        $sql .= 'GROUP BY c.id ORDER BY c.nom_complet, c.id LIMIT :limit OFFSET :offset';
+        $sortColumns = [
+            'nom' => 'c.nom_complet', 'email' => 'c.email', 'telephone' => 'c.telephone',
+            'reservations' => 'nombre_reservations', 'derniere_reservation' => 'derniere_reservation',
+        ];
+        $sortExpression = $sortColumns[$sort] ?? $sortColumns['nom'];
+        $direction = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+        $sql .= 'GROUP BY c.id ORDER BY ' . $sortExpression . ' ' . $direction . ', c.id LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
         foreach ($params as $name => $value) {
             $stmt->bindValue(':' . $name, $value, PDO::PARAM_STR);
