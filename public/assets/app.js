@@ -1,6 +1,21 @@
 'use strict';
 
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-debounce-search]').forEach(function (form) {
+        let searchTimer;
+        form.querySelectorAll('input[type="search"]').forEach(function (input) {
+            input.addEventListener('input', function () {
+                window.clearTimeout(searchTimer);
+                searchTimer = window.setTimeout(function () {
+                    form.requestSubmit();
+                }, 500);
+            });
+        });
+        form.addEventListener('submit', function () {
+            window.clearTimeout(searchTimer);
+        });
+    });
+
     document.querySelectorAll('form[data-loading]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (form.dataset.submitting === 'true') {
