@@ -31,13 +31,18 @@ class TrajetController extends BaseController
             'departure_from' => $this->dateFilterValue('departure_from'),
             'departure_to' => $this->dateFilterValue('departure_to'),
         ];
+        $sorting = $this->sortData([
+            'itineraire' => 'Itinéraire', 'date_depart' => 'Départ', 'vehicule' => 'Véhicule',
+            'places' => 'Places', 'prix' => 'Tarif', 'statut' => 'Statut',
+        ], 'date_depart', 'desc');
         $pagination = $this->paginationData($trajetModel->countAll($search, $filters));
         $this->render('trajets', [
             'page_title' => 'Trajets',
-            'trajets' => $trajetModel->getAll($pagination['page_size'], $pagination['offset'], $search, $filters),
+            'trajets' => $trajetModel->getAll($pagination['page_size'], $pagination['offset'], $search, $filters, $sorting['sort'], $sorting['direction']),
             'pagination' => $pagination,
             'search' => $search,
             'filters' => $filters,
+            'sort' => $sorting['sort'], 'dir' => $sorting['direction'], 'sort_fields' => $sorting['sort_fields'],
             'filter_fields' => [
                 'status' => ['label' => 'Statut', 'options' => array_column($statuts, 'libelle', 'code')],
                 'category_id' => ['label' => 'Categorie de vehicule', 'options' => array_column($categories, 'libelle', 'id')],

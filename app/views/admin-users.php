@@ -8,7 +8,7 @@
 <?php else: ?>
     <div class="card"><div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead class="table-light"><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+            <thead class="table-light"><tr><?php foreach (['nom' => 'Nom', 'email' => 'E-mail', 'telephone' => 'Téléphone', 'role' => 'Rôle'] as $sort_key => $sort_label): include __DIR__ . '/sort-header.php'; endforeach; ?><th><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
             <?php foreach ($utilisateurs as $utilisateur): ?>
                 <tr>

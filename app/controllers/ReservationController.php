@@ -33,13 +33,18 @@ class ReservationController extends BaseController
             'reserved_from' => $this->dateFilterValue('reserved_from'),
             'reserved_to' => $this->dateFilterValue('reserved_to'),
         ];
+        $sorting = $this->sortData([
+            'reference' => 'Référence', 'itineraires' => 'Itinéraires', 'client' => 'Client',
+            'nombre_trajets' => 'Lignes / places', 'montant' => 'Montant', 'statut' => 'Statut',
+        ], 'reference', 'desc');
         $pagination = $this->paginationData($model->countAll($search, $filters, $ownerId));
         $this->render('reservations', [
             'page_title' => 'Réservations',
-            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset'], $search, $filters, $ownerId),
+            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset'], $search, $filters, $ownerId, $sorting['sort'], $sorting['direction']),
             'pagination' => $pagination,
             'search' => $search,
             'filters' => $filters,
+            'sort' => $sorting['sort'], 'dir' => $sorting['direction'], 'sort_fields' => $sorting['sort_fields'],
             'filter_fields' => [
                 'status' => ['label' => 'Statut', 'options' => array_column($statuts, 'libelle', 'code')],
                 'client_id' => ['label' => 'Client', 'options' => array_column($clients, 'nom_complet', 'id')],

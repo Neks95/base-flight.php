@@ -15,7 +15,7 @@ $statuts = [
     <div class="empty-state"><h2 class="h5">Aucune réservation</h2><p class="text-secondary">Aucun résultat ne correspond à votre recherche.</p><a class="btn btn-primary" href="/reservations/nouvelle">Créer une réservation</a></div>
 <?php else: ?>
     <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
-        <thead class="table-light"><tr><th>Référence</th><th>Itinéraires</th><th>Client</th><th>Lignes / places</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
+        <thead class="table-light"><tr><?php foreach (['reference' => 'Référence', 'itineraires' => 'Itinéraires', 'client' => 'Client', 'nombre_trajets' => 'Lignes / places', 'montant' => 'Montant', 'statut' => 'Statut'] as $sort_key => $sort_label): include __DIR__ . '/sort-header.php'; endforeach; ?><th>Actions</th></tr></thead>
         <tbody>
         <?php foreach ($reservations as $reservation): ?>
             <?php

@@ -21,9 +21,20 @@ class ReservationModel
         int $offset = 0,
         string $search = '',
         array $filters = [],
-        ?int $ownerId = null
+        ?int $ownerId = null,
+        string $sort = 'reference',
+        string $direction = 'desc'
     ): array {
         [$where, $params] = $this->buildFilters($search, $filters, $ownerId);
+        $sortColumns = [
+            'reference' => 'r.reserve_le', 'itineraires' => 'itineraires', 'client' => 'c.nom_complet',
+            'nombre_trajets' => 'nombre_trajets', 'montant' => 'r.montant_total', 'statut' => 'sr.libelle',
+        ];
+        $sortExpression = $sortColumns[$sort] ?? $sortColumns['reference'];
+        $direction = strtolower($direction) === 'asc' ? 'ASC' : 'DESC';
+        $sortOrder = $sort === 'nombre_trajets'
+            ? 'nombre_trajets ' . $direction . ', nombre_places ' . $direction
+            : $sortExpression . ' ' . $direction;
         $sql = 'SELECT r.id, r.reference, r.montant_total, r.statut_code AS statut,
                     sr.libelle AS statut_libelle, r.reserve_le, r.deleted_at, r.cree_par_utilisateur_id,
                     c.nom_complet AS client_nom, c.email AS client_email, c.telephone AS client_telephone,
@@ -42,7 +53,7 @@ class ReservationModel
              LEFT JOIN villes va ON va.id = t.ville_arrivee_id
              LEFT JOIN vehicules v ON v.id = t.vehicule_id'
              . $where .
-             ' GROUP BY r.id ORDER BY r.reserve_le DESC, r.id DESC LIMIT :limit OFFSET :offset';
+             ' GROUP BY r.id ORDER BY ' . $sortOrder . ', r.id DESC LIMIT :limit OFFSET :offset';
         $stmt = $this->db->prepare($sql);
         $this->bindFilters($stmt, $params);
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
