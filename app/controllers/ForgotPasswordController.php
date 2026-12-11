@@ -6,6 +6,7 @@ namespace app\controllers;
 
 use app\models\UtilisateurModel;
 use Flight;
+use PDO;
 
 class ForgotPasswordController extends BaseController
 {
@@ -27,6 +28,16 @@ class ForgotPasswordController extends BaseController
         $message = 'Si cette adresse e-mail existe, un lien de réinitialisation vous a été envoyé.';
 
         $utilisateurModel = new UtilisateurModel(Flight::db());
+
+        // Verification de la limite : une demande par email et par semaine maximum.
+        if (!$utilisateurModel->canRequestReset($email)) {
+            $this->render('forgot-password', [
+                'page_title' => 'Mot de passe oublie',
+                'message' => 'Vous avez deja demande une reinitialisation de mot de passe cette semaine. Veuillez reessayer dans quelques jours.',
+            ]);
+            return;
+        }
+
         $stmt = $app->db()->prepare('SELECT id FROM utilisateurs WHERE email = :email LIMIT 1');
         $stmt->execute(['email' => $email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -36,21 +47,36 @@ class ForgotPasswordController extends BaseController
             $expiresAt = date('Y-m-d H:i:s', strtotime('+1 hour'));
 
             $utilisateurModel->setResetToken((int) $user['id'], $token, $expiresAt);
+            $utilisateurModel->logResetRequest($email);
+
+            // Construire l'URL absolue complète pour le lien de réinitialisation.
+            $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://')
+                . $_SERVER['HTTP_HOST']
+                . ($app->get('flight.base_url') === '/' ? '' : $app->get('flight.base_url'));
+            $resetLink = $baseUrl . '/mot-de-passe-oublie/' . $token;
 
             // Envoi simulé : on écrit le lien dans le journal d'application.
             $logMessage = sprintf(
-                "[%s] Réinitialisation mot de passe - E-mail: %s - Token: %s - Lien: %s/mot-de-passe-oublie/%s\n",
+                "[%s] Réinitialisation mot de passe - E-mail: %s - Token: %s - Lien: %s\n",
                 date('Y-m-d H:i:s'),
                 $email,
                 $token,
-                $app->get('flight.base_url') ?? '/',
-                $token
+                $resetLink
             );
             $logDir = __DIR__ . '/../../app/log';
             if (!is_dir($logDir)) {
-                mkdir($logDir, 0775, true);
+                @mkdir($logDir, 0775, true);
             }
-            file_put_contents($logDir . '/password-reset.log', $logMessage, FILE_APPEND);
+            if (is_writable($logDir) || is_dir($logDir)) {
+                @file_put_contents($logDir . '/password-reset.log', $logMessage, FILE_APPEND);
+            }
+
+            $this->render('forgot-password', [
+                'page_title' => 'Mot de passe oublié',
+                'message' => $message,
+                'resetLink' => $resetLink,
+            ]);
+            return;
         }
 
         $this->render('forgot-password', [

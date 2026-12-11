@@ -180,4 +180,26 @@ class UtilisateurModel
 
         return $stmt->rowCount() > 0;
     }
+
+    public function canRequestReset(string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM password_reset_requests
+             WHERE email = :email
+               AND created_at > datetime(\'now\', \'-7 days\')'
+        );
+        $stmt->execute(['email' => $email]);
+        $count = (int) $stmt->fetchColumn();
+
+        return $count === 0;
+    }
+
+    public function logResetRequest(string $email): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO password_reset_requests (email, created_at)
+             VALUES (:email, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute(['email' => $email]);
+    }
 }
