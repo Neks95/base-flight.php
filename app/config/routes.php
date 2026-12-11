@@ -5,6 +5,7 @@ use app\controllers\AuthController;
 use app\controllers\ClientController;
 use app\controllers\DashboardController;
 use app\controllers\ErrorController;
+use app\controllers\ForgotPasswordController;
 use app\controllers\ProfileController;
 use app\controllers\ReservationController;
 use app\controllers\TrajetController;
@@ -26,6 +27,11 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/inscription', [AuthController::class, 'showSignupForm']);
     $router->post('/inscription', [AuthController::class, 'signup']);
     $router->post('/logout', [AuthController::class, 'logout']);
+
+    $router->get('/mot-de-passe-oublie', [ForgotPasswordController::class, 'showRequestForm']);
+    $router->post('/mot-de-passe-oublie', [ForgotPasswordController::class, 'requestReset']);
+    $router->get('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'showResetForm']);
+    $router->post('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'reset']);
 
     $router->get('/accueil', function () use ($app) {
         if (session_status() !== PHP_SESSION_ACTIVE) {

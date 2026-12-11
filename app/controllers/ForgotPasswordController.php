@@ -24,7 +24,6 @@ class ForgotPasswordController extends BaseController
         $data = $app->request()->data;
         $email = trim((string) ($data->email ?? ''));
 
-        // Message identique quel que soit le résultat, pour éviter l'énumération de comptes.
         $message = 'Si cette adresse e-mail existe, un lien de réinitialisation vous a été envoyé.';
 
         $utilisateurModel = new UtilisateurModel(Flight::db());
