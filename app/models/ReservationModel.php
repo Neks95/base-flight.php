@@ -124,6 +124,23 @@ class ReservationModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getStatusHistory(int $reservationId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT h.ancien_statut_code, ancien.libelle AS ancien_statut_libelle,
+                    h.nouveau_statut_code, nouveau.libelle AS nouveau_statut_libelle,
+                    h.change_le, u.nom_complet AS utilisateur_nom
+             FROM historique_statuts_reservation h
+             INNER JOIN statuts_reservation ancien ON ancien.code = h.ancien_statut_code
+             INNER JOIN statuts_reservation nouveau ON nouveau.code = h.nouveau_statut_code
+             INNER JOIN utilisateurs u ON u.id = h.utilisateur_id
+             WHERE h.reservation_id = :reservation_id
+             ORDER BY h.change_le ASC, h.id ASC'
+        );
+        $stmt->execute(['reservation_id' => $reservationId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function getByTrajetId(int $trajetId, ?int $ownerId = null): array
     {
         $sql = 'SELECT lr.id AS ligne_id, r.id, r.reference, lr.nombre_places, lr.prix_unitaire,
@@ -226,8 +243,13 @@ class ReservationModel
         return $id;
     }
 
-    public function update(int $id, array $data, array $lines): bool
+    public function update(int $id, array $data, array $lines, int $userId): bool
     {
+        $current = $this->getById($id, true);
+        if ($current === null) {
+            return false;
+        }
+
         $data['id'] = $id;
         $stmt = $this->db->prepare(
             'UPDATE reservations SET
@@ -236,6 +258,21 @@ class ReservationModel
              WHERE id = :id AND deleted_at IS NULL'
         );
         $stmt->execute($data);
+
+        if ($current['statut'] !== $data['statut_code']) {
+            $history = $this->db->prepare(
+                'INSERT INTO historique_statuts_reservation
+                    (reservation_id, ancien_statut_code, nouveau_statut_code, utilisateur_id)
+                 VALUES (:reservation_id, :ancien_statut_code, :nouveau_statut_code, :utilisateur_id)'
+            );
+            $history->execute([
+                'reservation_id' => $id,
+                'ancien_statut_code' => $current['statut'],
+                'nouveau_statut_code' => $data['statut_code'],
+                'utilisateur_id' => $userId,
+            ]);
+        }
+
         $this->db->prepare('DELETE FROM lignes_reservation WHERE reservation_id = :id')->execute(['id' => $id]);
         $this->insertLines($id, $lines);
         return true;
