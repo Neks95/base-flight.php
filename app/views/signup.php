@@ -33,6 +33,17 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Créer mon compte</button>
                 </form>
+                <?php if (!empty($verificationLink)): ?>
+                    <div class="alert alert-success mt-4" role="alert">
+                        <h5 class="alert-heading">Vérifiez votre adresse e-mail</h5>
+                        <p class="mb-2">Un lien de confirmation a été envoyé pour <?= htmlspecialchars($verificationEmail, ENT_QUOTES, 'UTF-8') ?>.</p>
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control" value="<?= htmlspecialchars($verificationLink, ENT_QUOTES, 'UTF-8') ?>" readonly>
+                            <button class="btn btn-outline-secondary" type="button" onclick="this.previousElementSibling.select(); document.execCommand('copy');">Copier le lien</button>
+                        </div>
+                        <small class="text-muted">Ce lien est valable pendant 1 heure.</small>
+                    </div>
+                <?php endif; ?>
                 <p class="mt-3 mb-0">Déjà inscrit ? <a href="/login">Se connecter</a></p>
             </div>
         </div>

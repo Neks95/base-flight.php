@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\AuditLogModel;
 use app\models\ReservationModel;
 use app\models\TrajetModel;
 use DateTime;
@@ -234,6 +235,8 @@ class TrajetController extends BaseController
 
         try {
             $model->softDelete((int) $id);
+            $auditLogModel = new AuditLogModel($app->db());
+            $auditLogModel->log((int) $_SESSION['user_id'], 'trajet_delete', 'trajets', (int) $id, 'Suppression logique du trajet : ' . $trajet['ville_depart'] . ' → ' . $trajet['ville_arrivee'], $_SERVER['REMOTE_ADDR'] ?? null);
             $this->addFlash('success', 'Le trajet a été supprimé logiquement. Ses reservations restent conservees.');
             Flight::app()->redirect('/trajets');
         } catch (PDOException $exception) {
@@ -272,6 +275,8 @@ class TrajetController extends BaseController
 
         try {
             $model->hardDelete((int) $id);
+            $auditLogModel = new AuditLogModel($app->db());
+            $auditLogModel->log((int) $_SESSION['user_id'], 'trajet_delete_permanent', 'trajets', (int) $id, 'Suppression définitive du trajet : ' . $trajet['ville_depart'] . ' → ' . $trajet['ville_arrivee'], $_SERVER['REMOTE_ADDR'] ?? null);
             $this->addFlash('success', 'Le trajet a été supprimé définitivement.');
         } catch (PDOException $exception) {
             $this->addFlash('danger', 'Le trajet n’a pas pu être supprimé définitivement.');

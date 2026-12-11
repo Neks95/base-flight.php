@@ -1,10 +1,13 @@
 <?php
 
+use app\controllers\AuditLogController;
 use app\controllers\AdminController;
 use app\controllers\AuthController;
 use app\controllers\ClientController;
 use app\controllers\DashboardController;
 use app\controllers\ErrorController;
+use app\controllers\EmailVerificationController;
+use app\controllers\ForgotPasswordController;
 use app\controllers\ProfileController;
 use app\controllers\ReservationController;
 use app\controllers\TrajetController;
@@ -26,6 +29,15 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/inscription', [AuthController::class, 'showSignupForm']);
     $router->post('/inscription', [AuthController::class, 'signup']);
     $router->post('/logout', [AuthController::class, 'logout']);
+
+    $router->get('/mot-de-passe-oublie', [ForgotPasswordController::class, 'showRequestForm']);
+    $router->post('/mot-de-passe-oublie', [ForgotPasswordController::class, 'requestReset']);
+    $router->get('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'showResetForm']);
+    $router->post('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'reset']);
+
+    $router->get('/verifier-email/@token', [EmailVerificationController::class, 'verify']);
+    $router->get('/renvoyer-verification', [EmailVerificationController::class, 'showRequestForm']);
+    $router->post('/renvoyer-verification', [EmailVerificationController::class, 'requestResend']);
 
     $router->get('/accueil', function () use ($app) {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -67,6 +79,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/admin', [DashboardController::class, 'admin']);
     $router->get('/admin/utilisateurs', [AdminController::class, 'users']);
     $router->get('/admin/utilisateurs/@id:[0-9]+', [AdminController::class, 'showUser']);
+    $router->post('/admin/utilisateurs/@id:[0-9]+/role', [AdminController::class, 'updateRole']);
+
+    $router->get('/admin/journal', [AuditLogController::class, 'index']);
 
     $router->get('/api/trajets', function () {
         $trajets = (new TrajetModel(Flight::db()))->getAll();

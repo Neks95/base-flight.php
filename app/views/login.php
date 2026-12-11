@@ -21,6 +21,7 @@
                 </form>
                 <hr>
                 <p class="mb-1">Pas encore de compte ? <a href="/inscription">S’inscrire</a></p>
+                <p class="mb-1">Mot de passe oublié ? <a href="/mot-de-passe-oublie">Réinitialiser</a></p>
                 <p class="mb-0"><a href="/trajets">Consulter les trajets sans compte</a></p>
             </div>
         </div>

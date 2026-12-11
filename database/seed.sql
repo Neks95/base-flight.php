@@ -2,10 +2,10 @@ PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
 -- Comptes de demonstration : Admin123!, Gestionnaire123! et Utilisateur123!
-INSERT OR IGNORE INTO utilisateurs (id, nom_complet, email, telephone, password, role) VALUES
-    (1, 'Administrateur TaxiBrousse', 'admin@taxibrousse.mg', '+261 34 00 000 01', '$2y$10$Stu0iVRbF5rGKx1dvpPxouKTWMh2nafx6jI3agQltiWmZ.w6M6fPy', 'administrateur'),
-    (2, 'Gestionnaire TaxiBrousse', 'gestionnaire@taxibrousse.mg', '+261 34 00 000 02', '$2y$10$5itgPB9Ot2JYUQZWcujk1uqbr/4QUejlpXvgCabWvhErDzZBgZo86', 'gestionnaire'),
-    (3, 'Employe TaxiBrousse', 'employe@taxibrousse.mg', '+261 34 00 000 03', '$2y$10$smEvCusfa/ZwIpuQCh3UQOg8H.LUzRD1DPA73zd0n1IgRabmFbXvC', 'utilisateur');
+INSERT OR IGNORE INTO utilisateurs (id, nom_complet, email, telephone, password, role, email_verified_at) VALUES
+    (1, 'Administrateur TaxiBrousse', 'admin@taxibrousse.mg', '+261 34 00 000 01', '$2y$10$Stu0iVRbF5rGKx1dvpPxouKTWMh2nafx6jI3agQltiWmZ.w6M6fPy', 'administrateur', CURRENT_TIMESTAMP),
+    (2, 'Gestionnaire TaxiBrousse', 'gestionnaire@taxibrousse.mg', '+261 34 00 000 02', '$2y$10$5itgPB9Ot2JYUQZWcujk1uqbr/4QUejlpXvgCabWvhErDzZBgZo86', 'gestionnaire', CURRENT_TIMESTAMP),
+    (3, 'Employe TaxiBrousse', 'employe@taxibrousse.mg', '+261 34 00 000 03', '$2y$10$smEvCusfa/ZwIpuQCh3UQOg8H.LUzRD1DPA73zd0n1IgRabmFbXvC', 'utilisateur', CURRENT_TIMESTAMP);
 
 INSERT OR IGNORE INTO categorie_vehicules (id, code, libelle, description) VALUES
     (1, 'STANDARD', 'Standard', 'Service interurbain classique.'),

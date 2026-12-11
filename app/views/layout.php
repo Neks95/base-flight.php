@@ -28,6 +28,7 @@
                 <?php endif; ?>
                 <?php if (($user_role ?? '') === 'administrateur'): ?>
                     <li class="nav-item"><a class="nav-link" href="/admin/utilisateurs">Utilisateurs</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin/journal">Journal</a></li>
                 <?php endif; ?>
             </ul>
             <div class="d-flex align-items-lg-center gap-2 flex-column flex-lg-row align-items-stretch">

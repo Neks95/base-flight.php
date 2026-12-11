@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\AuditLogModel;
 use app\models\UtilisateurModel;
 use Flight;
 
@@ -49,6 +50,59 @@ class AdminController extends BaseController
         $this->render('admin-user-details', [
             'page_title' => 'Fiche utilisateur',
             'utilisateur' => $utilisateur,
+            'roles' => [
+                'visiteur' => 'Visiteur',
+                'utilisateur' => 'Utilisateur',
+                'gestionnaire' => 'Gestionnaire',
+                'administrateur' => 'Administrateur',
+            ],
         ]);
+    }
+
+    public function updateRole(string $id): void
+    {
+        if (!$this->requireAdministrator() || !$this->verifyCsrf()) {
+            return;
+        }
+
+        $model = new UtilisateurModel(Flight::db());
+        $utilisateur = $model->getById((int) $id);
+        if ($utilisateur === null) {
+            ErrorController::notFound("L'utilisateur demandé est introuvable.");
+            return;
+        }
+
+        $allowed = ['visiteur', 'utilisateur', 'gestionnaire', 'administrateur'];
+        $role = (string) (Flight::app()->request()->data->role ?? '');
+        if (!in_array($role, $allowed, true)) {
+            $this->addFlash('danger', 'Rôle invalide.');
+            Flight::app()->redirect('/admin/utilisateurs/' . (int) $id);
+            return;
+        }
+
+        $ancienRole = (string) $utilisateur['role'];
+        if ($ancienRole === $role) {
+            $this->addFlash('info', 'Le rôle est inchangé.');
+            Flight::app()->redirect('/admin/utilisateurs/' . (int) $id);
+            return;
+        }
+
+        $model->updateRole((int) $id, $role);
+        (new AuditLogModel(Flight::db()))->log(
+            (int) $_SESSION['user_id'],
+            'role_change',
+            'utilisateurs',
+            (int) $id,
+            sprintf(
+                'Rôle de %s modifié : %s -> %s',
+                $utilisateur['nom_complet'],
+                $ancienRole,
+                $role
+            ),
+            $_SERVER['REMOTE_ADDR'] ?? null
+        );
+
+        $this->addFlash('success', 'Le rôle a été mis à jour.');
+        Flight::app()->redirect('/admin/utilisateurs/' . (int) $id);
     }
 }

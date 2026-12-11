@@ -110,6 +110,14 @@ class UtilisateurModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function updateRole(int $id, string $role): bool
+    {
+        $stmt = $this->db->prepare('UPDATE utilisateurs SET role = :role WHERE id = :id');
+        $stmt->execute(['role' => $role, 'id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function updateProfile(int $id, array $data): bool
     {
         $data['id'] = $id;
@@ -139,5 +147,162 @@ class UtilisateurModel
         ]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    public function getByResetToken(string $token): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom_complet, email, telephone, password, role, notifications_email, inscrit_le,
+                    reset_token, reset_expires_at
+             FROM utilisateurs
+             WHERE reset_token = :token
+               AND reset_expires_at > CURRENT_TIMESTAMP
+             LIMIT 1'
+        );
+        $stmt->execute(['token' => $token]);
+        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $utilisateur === false ? null : $utilisateur;
+    }
+
+    public function setResetToken(int $id, string $token, string $expiresAt): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET reset_token = :token, reset_expires_at = :expires_at WHERE id = :id'
+        );
+        $stmt->execute([
+            'token' => $token,
+            'expires_at' => $expiresAt,
+            'id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function clearResetToken(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET reset_token = NULL, reset_expires_at = NULL WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function canRequestReset(string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM password_reset_requests
+             WHERE email = :email
+               AND created_at > datetime(\'now\', \'-7 days\')'
+        );
+        $stmt->execute(['email' => $email]);
+        $count = (int) $stmt->fetchColumn();
+
+        return $count === 0;
+    }
+
+    public function logResetRequest(string $email): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO password_reset_requests (email, created_at)
+             VALUES (:email, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute(['email' => $email]);
+    }
+
+    public function setEmailVerificationToken(int $id, string $token, string $expiresAt): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET email_verification_token = :token, email_verification_token_expires_at = :expires_at WHERE id = :id'
+        );
+        $stmt->execute([
+            'token' => $token,
+            'expires_at' => $expiresAt,
+            'id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function getByEmailVerificationToken(string $token): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom_complet, email, telephone, password, role, notifications_email, inscrit_le,
+                    email_verified_at, pending_email, email_verification_token, email_verification_token_expires_at
+             FROM utilisateurs
+             WHERE email_verification_token = :token
+               AND email_verification_token_expires_at > CURRENT_TIMESTAMP
+             LIMIT 1'
+        );
+        $stmt->execute(['token' => $token]);
+        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $utilisateur === false ? null : $utilisateur;
+    }
+
+    public function clearEmailVerificationToken(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET email_verification_token = NULL, email_verification_token_expires_at = NULL WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function setEmailVerified(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET email_verified_at = CURRENT_TIMESTAMP, email_verification_token = NULL, email_verification_token_expires_at = NULL WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function setPendingEmail(int $id, string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET pending_email = :email WHERE id = :id'
+        );
+        $stmt->execute([
+            'email' => $email,
+            'id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function confirmPendingEmail(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET email = pending_email, pending_email = NULL, email_verified_at = CURRENT_TIMESTAMP WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function canRequestVerification(string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM email_verification_requests
+             WHERE email = :email
+               AND created_at > datetime(\'now\', \'-7 days\')'
+        );
+        $stmt->execute(['email' => $email]);
+        $count = (int) $stmt->fetchColumn();
+
+        return $count === 0;
+    }
+
+    public function logVerificationRequest(string $email): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO email_verification_requests (email, created_at)
+             VALUES (:email, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute(['email' => $email]);
     }
 }
