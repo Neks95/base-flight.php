@@ -61,8 +61,9 @@ use Tracy\Debugger;
  *
  * For more options, see https://tracy.nette.org/en/configuration
  **********************************************/
-Debugger::enable(); // Auto-detects environment
-// Debugger::enable(Debugger::Development); // Explicitly set environment
+Debugger::enable(Debugger::Production); // Aucun detail technique affiche aux utilisateurs
+Debugger::$showBar = false;
+// Debugger::enable(Debugger::Development); // Activer uniquement pour le developpement local
 // Debugger::enable('23.75.345.200'); // Restrict debug bar to specific IPs
 Debugger::$logDirectory = __DIR__ . $ds . '..' . $ds . 'log'; // Log directory
 Debugger::$strictMode = true; // Show all errors (set to E_ALL & ~E_DEPRECATED for less noise)
@@ -88,7 +89,18 @@ $dsn = 'sqlite:' . $config['database']['file_path'];
 // Register Flight::db() service
 // In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
 $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
-$app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+$app->register('db', $pdoClass, [
+	$dsn,
+	$config['database']['user'] ?? null,
+	$config['database']['password'] ?? null,
+	[
+		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+		PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+	],
+], function (PDO $db): void {
+	$db->exec('PRAGMA foreign_keys = ON');
+	$db->exec('PRAGMA busy_timeout = 5000');
+});
 
 /**********************************************
  *         Third-Party Integrations           *

@@ -1,13 +1,12 @@
 {
-    "name": "flightphp/skeleton",
-    "description": "A Flight PHP framework skeleton app to get your new projects up and running ASAP",
+    "name": "neks/taxibrousse",
+    "description": "Application MVC de gestion simple de trajets et réservations de taxi-brousse",
     "keywords": [
-        "microframework",
-        "rest",
-        "restapi",
-        "simple",
-        "easy",
-        "lite",
+        "flightphp",
+        "mvc",
+        "sqlite",
+        "taxi-brousse",
+        "bootstrap",
 		"boilerplate",
 		"skeleton"
     ],
