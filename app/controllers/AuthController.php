@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use Flight;
+use app\models\UtilisateurModel;
 use PDO;
 use PDOException;
 
@@ -42,7 +43,7 @@ class AuthController extends BaseController
 
         try {
             $stmt = $app->db()->prepare(
-                'SELECT id, nom_complet, email, password, role FROM utilisateurs WHERE email = :email LIMIT 1'
+                'SELECT id, nom_complet, email, password, role, email_verified_at FROM utilisateurs WHERE email = :email LIMIT 1'
             );
             $stmt->execute(['email' => $email]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -61,6 +62,12 @@ class AuthController extends BaseController
                 'error' => 'Adresse e-mail ou mot de passe incorrect.',
                 'old' => ['email' => $email],
             ]);
+            return;
+        }
+
+        if ($user['email_verified_at'] === null) {
+            $this->addFlash('warning', 'Votre adresse e-mail n\'est pas encore vérifiée. Veuillez consulter votre boîte mail ou demander un nouveau lien.');
+            Flight::app()->redirect('/renvoyer-verification');
             return;
         }
 
@@ -116,16 +123,69 @@ class AuthController extends BaseController
             }
 
             $insert = $db->prepare(
-                'INSERT INTO utilisateurs (nom_complet, email, telephone, password, role)
-                 VALUES (:nom_complet, :email, :telephone, :password, :role)'
+                'INSERT INTO utilisateurs (nom_complet, email, telephone, password, role, email_verification_token, email_verification_token_expires_at)
+                 VALUES (:nom_complet, :email, :telephone, :password, :role, :email_verification_token, :email_verification_token_expires_at)'
             );
+            $token = bin2hex(random_bytes(32));
+            $expiresAt = date('Y-m-d H:i:s', strtotime('+1 hour'));
             $insert->execute([
                 'nom_complet' => $name,
                 'email' => $email,
                 'telephone' => $telephone !== '' ? $telephone : null,
                 'password' => password_hash($password, PASSWORD_DEFAULT),
                 'role' => 'utilisateur',
+                'email_verification_token' => $token,
+                'email_verification_token_expires_at' => $expiresAt,
             ]);
+            $utilisateurModel = new UtilisateurModel($db);
+            $utilisateurModel->logVerificationRequest($email);
+
+            // Envoi simulé : on écrit le lien dans le journal d'application.
+            $logMessage = sprintf(
+                "[%s] Vérification e-mail - E-mail: %s - Token: %s - Lien: %s/verifier-email/%s\n",
+                date('Y-m-d H:i:s'),
+                $email,
+                $token,
+                $app->get('flight.base_url') ?? '/',
+                $token
+            );
+            $logDir = __DIR__ . '/../../app/log';
+            if (!is_dir($logDir)) {
+                @mkdir($logDir, 0775, true);
+            }
+            if (is_writable($logDir) || is_dir($logDir)) {
+                @file_put_contents($logDir . '/email-verification.log', $logMessage, FILE_APPEND);
+            }
+
+            // Construire l'URL absolue complète pour l'affichage.
+            $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://')
+                . $_SERVER['HTTP_HOST']
+                . ($app->get('flight.base_url') === '/' ? '' : $app->get('flight.base_url'));
+            $verificationLink = $baseUrl . '/verifier-email/' . $token;
+
+            $this->render('signup', [
+                'page_title' => 'Inscription',
+                'verificationLink' => $verificationLink,
+                'verificationEmail' => $email,
+            ]);
+            return;
+
+            // Envoi simulé : on écrit le lien dans le journal d'application.
+            $logMessage = sprintf(
+                "[%s] Vérification e-mail - E-mail: %s - Token: %s - Lien: %s/verifier-email/%s\n",
+                date('Y-m-d H:i:s'),
+                $email,
+                $token,
+                $app->get('flight.base_url') ?? '/',
+                $token
+            );
+            $logDir = __DIR__ . '/../../app/log';
+            if (!is_dir($logDir)) {
+                @mkdir($logDir, 0775, true);
+            }
+            if (is_writable($logDir) || is_dir($logDir)) {
+                @file_put_contents($logDir . '/email-verification.log', $logMessage, FILE_APPEND);
+            }
         } catch (PDOException $exception) {
             $this->renderSignupError('L’inscription est temporairement indisponible. Veuillez réessayer.', $old);
             return;
@@ -136,7 +196,7 @@ class AuthController extends BaseController
         $_SESSION['user_id'] = (int) $db->lastInsertId();
         $_SESSION['user_name'] = $name;
         $_SESSION['user_role'] = 'utilisateur';
-        $this->addFlash('success', 'Votre compte a été créé avec succès.');
+        $this->addFlash('success', 'Votre compte a été créé. Vérifiez votre adresse e-mail pour activer votre compte.');
 
         $app->redirect('/trajets');
     }

@@ -5,6 +5,7 @@ use app\controllers\AuthController;
 use app\controllers\ClientController;
 use app\controllers\DashboardController;
 use app\controllers\ErrorController;
+use app\controllers\EmailVerificationController;
 use app\controllers\ForgotPasswordController;
 use app\controllers\ProfileController;
 use app\controllers\ReservationController;
@@ -32,6 +33,10 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/mot-de-passe-oublie', [ForgotPasswordController::class, 'requestReset']);
     $router->get('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'showResetForm']);
     $router->post('/mot-de-passe-oublie/@token', [ForgotPasswordController::class, 'reset']);
+
+    $router->get('/verifier-email/@token', [EmailVerificationController::class, 'verify']);
+    $router->get('/renvoyer-verification', [EmailVerificationController::class, 'showRequestForm']);
+    $router->post('/renvoyer-verification', [EmailVerificationController::class, 'requestResend']);
 
     $router->get('/accueil', function () use ($app) {
         if (session_status() !== PHP_SESSION_ACTIVE) {

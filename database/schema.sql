@@ -11,7 +11,11 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     notifications_email INTEGER NOT NULL DEFAULT 1 CHECK (notifications_email IN (0, 1)),
     inscrit_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reset_token TEXT,
-    reset_expires_at TEXT
+    reset_expires_at TEXT,
+    email_verified_at TEXT,
+    pending_email TEXT,
+    email_verification_token TEXT,
+    email_verification_token_expires_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS password_reset_requests (
@@ -22,6 +26,15 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email ON password_reset_requests(email);
 CREATE INDEX IF NOT EXISTS idx_password_reset_requests_created_at ON password_reset_requests(created_at);
+
+CREATE TABLE IF NOT EXISTS email_verification_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_verification_requests_email ON email_verification_requests(email);
+CREATE INDEX IF NOT EXISTS idx_email_verification_requests_created_at ON email_verification_requests(created_at);
 
 CREATE TABLE IF NOT EXISTS clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

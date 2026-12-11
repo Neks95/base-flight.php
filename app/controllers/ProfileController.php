@@ -66,15 +66,34 @@ class ProfileController extends BaseController
         }
 
         try {
-            $model->updateProfile($userId, [
-                'nom_complet' => $input['nom_complet'],
-                'email' => $input['email'],
-                'telephone' => $input['telephone'] !== '' ? $input['telephone'] : null,
-                'notifications_email' => $input['notifications_email'],
-            ]);
-            $_SESSION['user_name'] = $input['nom_complet'];
-            $this->addFlash('success', 'Votre profil et vos paramètres ont été enregistrés.');
-            Flight::app()->redirect('/profil');
+            $emailChanged = $input['email'] !== strtolower((string) $account['email']);
+
+            if ($emailChanged) {
+                // Nouvelle adresse en attente de confirmation
+                $model->updateProfile($userId, [
+                    'nom_complet' => $input['nom_complet'],
+                    'email' => $input['email'],
+                    'telephone' => $input['telephone'] !== '' ? $input['telephone'] : null,
+                    'notifications_email' => $input['notifications_email'],
+                ]);
+                $utilisateurModel = new UtilisateurModel(Flight::db());
+                $token = bin2hex(random_bytes(32));
+                $expiresAt = date('Y-m-d H:i:s', strtotime('+1 hour'));
+                $utilisateurModel->setEmailVerificationToken($userId, $token, $expiresAt);
+
+                $this->addFlash('success', 'Votre profil a été mis à jour. Un lien de vérification a été envoyé pour votre nouvelle adresse e-mail.');
+                Flight::app()->redirect('/profil');
+            } else {
+                $model->updateProfile($userId, [
+                    'nom_complet' => $input['nom_complet'],
+                    'email' => $input['email'],
+                    'telephone' => $input['telephone'] !== '' ? $input['telephone'] : null,
+                    'notifications_email' => $input['notifications_email'],
+                ]);
+                $_SESSION['user_name'] = $input['nom_complet'];
+                $this->addFlash('success', 'Votre profil et vos paramètres ont été enregistrés.');
+                Flight::app()->redirect('/profil');
+            }
         } catch (PDOException $exception) {
             $this->renderProfile($input, ['global' => 'Le profil n’a pas pu être enregistré. Veuillez réessayer.']);
         }
