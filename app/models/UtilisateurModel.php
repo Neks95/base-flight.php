@@ -140,4 +140,44 @@ class UtilisateurModel
 
         return $stmt->rowCount() > 0;
     }
+
+    public function getByResetToken(string $token): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom_complet, email, telephone, password, role, notifications_email, inscrit_le,
+                    reset_token, reset_expires_at
+             FROM utilisateurs
+             WHERE reset_token = :token
+               AND reset_expires_at > CURRENT_TIMESTAMP
+             LIMIT 1'
+        );
+        $stmt->execute(['token' => $token]);
+        $utilisateur = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $utilisateur === false ? null : $utilisateur;
+    }
+
+    public function setResetToken(int $id, string $token, string $expiresAt): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET reset_token = :token, reset_expires_at = :expires_at WHERE id = :id'
+        );
+        $stmt->execute([
+            'token' => $token,
+            'expires_at' => $expiresAt,
+            'id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function clearResetToken(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET reset_token = NULL, reset_expires_at = NULL WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

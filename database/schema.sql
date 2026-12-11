@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     role TEXT NOT NULL DEFAULT 'utilisateur'
         CHECK (role IN ('visiteur', 'utilisateur', 'gestionnaire', 'administrateur')),
     notifications_email INTEGER NOT NULL DEFAULT 1 CHECK (notifications_email IN (0, 1)),
-    inscrit_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    inscrit_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reset_token TEXT,
+    reset_expires_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS clients (
