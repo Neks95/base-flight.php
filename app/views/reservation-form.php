@@ -65,9 +65,12 @@ $renderLine = function ($index, array $line) use ($trajets, $errors): void {
         <div class="mb-4">
             <?php if (in_array($user_role ?? '', ['gestionnaire', 'administrateur'], true)): ?>
                 <label for="statut" class="form-label">Statut</label>
-                <select id="statut" name="statut" class="form-select <?= isset($errors['statut']) ? 'is-invalid' : '' ?>">
+                <?php $statutVerrouille = $reservation !== null && in_array($reservation['statut'], ['terminee', 'annulee'], true); ?>
+                <?php if ($statutVerrouille): ?><input type="hidden" name="statut" value="<?= htmlspecialchars($input['statut'], ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+                <select id="statut" name="statut" class="form-select <?= isset($errors['statut']) ? 'is-invalid' : '' ?>" <?= $statutVerrouille ? 'disabled aria-describedby="statut-aide"' : '' ?>>
                     <?php foreach ($statuts_disponibles as $code => $libelle): ?><option value="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>" <?= $input['statut'] === $code ? 'selected' : '' ?>><?= htmlspecialchars($libelle, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
                 </select>
+                <?php if ($statutVerrouille): ?><div id="statut-aide" class="form-text">Ce statut est définitif et ne peut plus être modifié.</div><?php endif; ?>
                 <?php if (isset($errors['statut'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['statut'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             <?php else: ?>
                 <span class="form-label d-block">Statut</span><span class="badge text-bg-warning">En attente</span>

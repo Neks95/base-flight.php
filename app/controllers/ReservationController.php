@@ -75,6 +75,7 @@ class ReservationController extends BaseController
             'page_title' => $reservation['reference'],
             'reservation' => $reservation,
             'lignes' => $model->getLines((int) $id),
+            'historique_statuts' => $model->getStatusHistory((int) $id),
             'can_modify' => $this->canModify($reservation),
             'breadcrumbs' => [
                 ['label' => 'Réservations', 'url' => '/reservations'],
@@ -272,7 +273,7 @@ class ReservationController extends BaseController
                     $message = 'La réservation a été créée avec succès.';
                 } else {
                     $id = (int) $existing['id'];
-                    $reservationModel->update($id, $data, $lines);
+                    $reservationModel->update($id, $data, $lines, (int) $_SESSION['user_id']);
                     $message = 'La réservation a été modifiée avec succès.';
                 }
                 $db->exec('COMMIT');

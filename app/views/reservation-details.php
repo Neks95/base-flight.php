@@ -28,6 +28,23 @@ $classe = $statuts[$reservation['statut']] ?? 'secondary';
     <?php endforeach; ?>
     </tbody>
 </table></div></div>
+<h2 class="h4 mt-4">Historique des statuts</h2>
+<?php if (empty($historique_statuts)): ?>
+    <p class="text-secondary">Aucun changement de statut enregistré.</p>
+<?php else: ?>
+    <ol class="list-group list-group-numbered mb-4">
+        <?php foreach ($historique_statuts as $changement): ?>
+            <li class="list-group-item">
+                <strong><?= htmlspecialchars($changement['ancien_statut_libelle'], ENT_QUOTES, 'UTF-8') ?></strong>
+                → <strong><?= htmlspecialchars($changement['nouveau_statut_libelle'], ENT_QUOTES, 'UTF-8') ?></strong>
+                <div class="small text-secondary">
+                    <?= htmlspecialchars(date('d/m/Y à H:i', strtotime($changement['change_le'])), ENT_QUOTES, 'UTF-8') ?>
+                    · par <?= htmlspecialchars($changement['utilisateur_nom'], ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+<?php endif; ?>
 <?php if ($can_modify): ?>
     <div class="mt-4 d-flex gap-2"><a class="btn btn-primary" href="/reservations/<?= (int) $reservation['id'] ?>/modifier">Modifier</a><a class="btn btn-outline-danger" href="/reservations/<?= (int) $reservation['id'] ?>/supprimer">Supprimer</a></div>
 <?php endif; ?>

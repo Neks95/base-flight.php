@@ -102,6 +102,22 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (statut_code) REFERENCES statuts_reservation(code) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS historique_statuts_reservation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservation_id INTEGER NOT NULL,
+    ancien_statut_code TEXT NOT NULL,
+    nouveau_statut_code TEXT NOT NULL,
+    utilisateur_id INTEGER NOT NULL,
+    change_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE RESTRICT,
+    FOREIGN KEY (ancien_statut_code) REFERENCES statuts_reservation(code) ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (nouveau_statut_code) REFERENCES statuts_reservation(code) ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_historique_statuts_reservation_date
+    ON historique_statuts_reservation(reservation_id, change_le, id);
+
 CREATE TABLE IF NOT EXISTS lignes_reservation (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     reservation_id INTEGER NOT NULL,
