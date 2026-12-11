@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\AuditLogModel;
 use app\models\ClientModel;
 use app\models\ReservationModel;
 use app\models\TrajetModel;
@@ -210,6 +211,14 @@ class ReservationController extends BaseController
 
         try {
             $model->softDelete((int) $id);
+            (new AuditLogModel(Flight::db()))->log(
+                (int) $_SESSION['user_id'],
+                'reservation_delete',
+                'reservations',
+                (int) $id,
+                'Suppression logique de la réservation : ' . $reservation['reference'],
+                $_SERVER['REMOTE_ADDR'] ?? null
+            );
             $this->addFlash('success', 'La réservation a été supprimée logiquement et ses places sont libérées.');
         } catch (Throwable $exception) {
             $this->addFlash('danger', 'La réservation n’a pas pu être supprimée. Veuillez réessayer.');
@@ -239,6 +248,14 @@ class ReservationController extends BaseController
 
         try {
             $model->hardDelete((int) $id);
+            (new AuditLogModel(Flight::db()))->log(
+                (int) $_SESSION['user_id'],
+                'reservation_delete_permanent',
+                'reservations',
+                (int) $id,
+                'Suppression définitive de la réservation : ' . $reservation['reference'],
+                $_SERVER['REMOTE_ADDR'] ?? null
+            );
             $this->addFlash('success', 'La réservation et ses lignes ont été supprimées définitivement.');
         } catch (Throwable $exception) {
             $this->addFlash('danger', 'La suppression définitive a échoué.');

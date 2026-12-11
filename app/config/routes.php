@@ -1,5 +1,6 @@
 <?php
 
+use app\controllers\AuditLogController;
 use app\controllers\AdminController;
 use app\controllers\AuthController;
 use app\controllers\ClientController;
@@ -78,6 +79,9 @@ $router->group('', function (Router $router) use ($app) {
     $router->get('/admin', [DashboardController::class, 'admin']);
     $router->get('/admin/utilisateurs', [AdminController::class, 'users']);
     $router->get('/admin/utilisateurs/@id:[0-9]+', [AdminController::class, 'showUser']);
+    $router->post('/admin/utilisateurs/@id:[0-9]+/role', [AdminController::class, 'updateRole']);
+
+    $router->get('/admin/journal', [AuditLogController::class, 'index']);
 
     $router->get('/api/trajets', function () {
         $trajets = (new TrajetModel(Flight::db()))->getAll();

@@ -1,6 +1,9 @@
-<div class="mb-4">
-    <h1 class="h2">Utilisateurs</h1>
-    <p class="text-secondary mb-0">Comptes autorisés à utiliser l’application.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Utilisateurs</h1>
+        <p class="text-secondary mb-0">Comptes autorisés à utiliser l’application.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/admin/journal">Journal des actions</a>
 </div>
 <?php include __DIR__ . '/search-form.php'; ?>
 <?php if (empty($utilisateurs)): ?>

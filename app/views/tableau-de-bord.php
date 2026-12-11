@@ -3,7 +3,14 @@ $statuts = ['en_attente' => ['En attente', 'text-bg-warning'], 'confirmee' => ['
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div><h1 class="h2 mb-1">Tableau de bord</h1><p class="text-secondary mb-0">Vue d’ensemble de l’activité TaxiBrousse.</p></div>
-    <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="/trajets/nouveau">Nouveau trajet</a><a class="btn btn-primary" href="/reservations/nouvelle">Nouvelle réservation</a></div>
+    <div class="d-flex flex-wrap gap-2">
+        <?php if (($user_role ?? '') === 'administrateur'): ?>
+            <a class="btn btn-outline-secondary" href="/admin/utilisateurs">Utilisateurs</a>
+            <a class="btn btn-outline-secondary" href="/admin/journal">Journal des actions</a>
+        <?php endif; ?>
+        <a class="btn btn-outline-primary" href="/trajets/nouveau">Nouveau trajet</a>
+        <a class="btn btn-primary" href="/reservations/nouvelle">Nouvelle réservation</a>
+    </div>
 </div>
 <form class="card mb-4" method="get" action="/tableau-de-bord"><div class="card-body d-flex flex-wrap align-items-end gap-2">
     <div><label for="periode" class="form-label">Période d’analyse</label><select id="periode" name="periode" class="form-select"><?php foreach ([7 => '7 derniers jours', 30 => '30 derniers jours', 90 => '90 derniers jours', 365 => '12 derniers mois'] as $jours => $libelle): ?><option value="<?= $jours ?>" <?= $periode === $jours ? 'selected' : '' ?>><?= $libelle ?></option><?php endforeach; ?></select></div>

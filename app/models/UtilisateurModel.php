@@ -110,6 +110,14 @@ class UtilisateurModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public function updateRole(int $id, string $role): bool
+    {
+        $stmt = $this->db->prepare('UPDATE utilisateurs SET role = :role WHERE id = :id');
+        $stmt->execute(['role' => $role, 'id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function updateProfile(int $id, array $data): bool
     {
         $data['id'] = $id;

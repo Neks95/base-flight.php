@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use Flight;
+use app\models\AuditLogModel;
 use app\models\UtilisateurModel;
 use PDO;
 use PDOException;
@@ -57,6 +58,9 @@ class AuthController extends BaseController
         }
 
         if (!$user || !password_verify($password, (string) $user['password'])) {
+            $auditLogModel = new AuditLogModel($app->db());
+            $auditLogModel->log(null, 'login_failed', 'utilisateurs', null, 'Tentative de connexion échouée pour : ' . $email, $_SERVER['REMOTE_ADDR'] ?? null);
+
             $this->render('login', [
                 'page_title' => 'Connexion',
                 'error' => 'Adresse e-mail ou mot de passe incorrect.',
@@ -64,6 +68,9 @@ class AuthController extends BaseController
             ]);
             return;
         }
+
+        $auditLogModel = new AuditLogModel($app->db());
+        $auditLogModel->log((int) $user['id'], 'login_success', 'utilisateurs', (int) $user['id'], 'Connexion réussie', $_SERVER['REMOTE_ADDR'] ?? null);
 
         if ($user['email_verified_at'] === null) {
             $this->addFlash('warning', 'Votre adresse e-mail n\'est pas encore vérifiée. Veuillez consulter votre boîte mail ou demander un nouveau lien.');
