@@ -1,4 +1,4 @@
-# Bibil
+# TaxiBrousse
 
 Application web de gestion de trajets et de reservations de taxi-brousse.
 
@@ -41,7 +41,17 @@ sqlite3 database/database.sqlite < database/schema.sql
 sqlite3 database/database.sqlite < database/seed.sql
 ```
 
-Les comptes de demonstration et leurs mots de passe sont indiques dans `database/seed.sql`. Utilisez-les uniquement en local.
+## Comptes de démonstration
+
+Le script `database/seed.sql` crée les comptes suivants :
+
+| Rôle | Adresse e-mail | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@taxibrousse.mg` | `Admin123!` |
+| Gestionnaire | `gestionnaire@taxibrousse.mg` | `Gestionnaire123!` |
+| Utilisateur | `employe@taxibrousse.mg` | `Utilisateur123!` |
+
+Ces identifiants sont réservés au développement local. Ne les utilisez pas en production.
 
 ## Lancement
 
@@ -52,6 +62,15 @@ composer start
 ```
 
 Ouvrez ensuite [http://localhost:8000](http://localhost:8000) dans votre navigateur. Arretez le serveur avec `Ctrl+C` dans le terminal.
+
+## Envoi des e-mails
+
+L'application n'envoie pas encore de vrais e-mails. Pour faciliter les démonstrations en local, les liens de réinitialisation du mot de passe et de vérification de l'adresse e-mail sont simulés : ils apparaissent dans la réponse à la demande et sont écrits dans les fichiers de journal suivants :
+
+- `app/log/password-reset.log`
+- `app/log/email-verification.log`
+
+Le serveur PHP doit pouvoir créer le dossier `app/log` et écrire dedans. Les jetons contenus dans ces fichiers donnent accès aux parcours correspondants ; gardez ces journaux en local et ne les publiez pas.
 
 ## Jeu de donnees de performance
 
