@@ -6,25 +6,24 @@ use app\models\ReservationModel;
 use api\Reponse;
 
 use Flight;
-use PDOException;
-
 
 class CommandeControllerV1
 {
     public static function lister(): void
     {
         $liste = ReservationModel::getAll();
-        Flight::json($liste);
+        Reponse::ok(array_map([CommandePresenterV1::class, 'presenter'], $liste));
     }
 
     public static function lire(string $id): void
     {
         $commande = ReservationModel::getById((int) $id);
-        if ($commande) {
-            Reponse::ok($commande);
-        } else {
+        if ($commande === null) {
             Reponse::erreur('Commande introuvable', 404);
+            return;
         }
+
+        Reponse::ok(CommandePresenterV1::presenter($commande));
     }
 
     public static function creer(): void
@@ -35,22 +34,18 @@ class CommandeControllerV1
             return;
         }
 
-        $clientId = $data['client_id'] ?? null;
-        $creatorId = $data['cree_par_utilisateur_id'] ?? null;
-        $amount = $data['montant_total'] ?? 0;
-        $status = $data['statut_code'] ?? 'en_attente';
-        if (
-            $clientId === false || $creatorId === false || $amount === false || !is_string($status)|| !ReservationModel::statutExiste($status)
-        ) {
-            Reponse::erreur('Donnees de commande invalides', 400);
+        $erreurs = ReservationModel::valider($data);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreur($erreurs), 400);
             return;
         }
-            $id = ReservationModel::create([
-                'client_id' => $clientId,
-                'cree_par_utilisateur_id' => $creatorId,
-                'montant_total' => $amount,
-                'statut_code' => $status,
-            ]);
+
+        $id = ReservationModel::create([
+            'client_id' => (int) $data['client_id'],
+            'cree_par_utilisateur_id' => (int) $data['cree_par_utilisateur_id'],
+            'montant_total' => (int) ($data['montant_total'] ?? 0),
+            'statut_code' => (string) ($data['statut_code'] ?? 'en_attente'),
+        ]);
 
         Flight::response()->header('Location', '/api/v1/commandes/' . $id);
         Reponse::ok(['id' => $id], 201);
@@ -64,30 +59,36 @@ class CommandeControllerV1
             return;
         }
 
-        $commande = ReservationModel::getById((int) $id);
-        if (!$commande) {
+        if (ReservationModel::getById((int) $id) === null) {
             Reponse::erreur('Commande introuvable', 404);
             return;
         }
 
-        $updates = [];
-        if (array_key_exists('montant_total', $data)) {
-            $amount = $data['montant_total'];
-            $updates['montant_total'] = $amount;
-        }
-        if (array_key_exists('statut_code', $data)) {
-            $updates['statut_code'] = $data['statut_code'];
-        }
-        if(array_key_exists('client_id', $data)) {
-            $updates['client_id'] = $data['client_id'];
+        $erreurs = ReservationModel::valider($data, true);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreur($erreurs), 400);
+            return;
         }
 
-        $updated = ReservationModel::modifier((int) $id, $updates);
-        if ($updated) {
-            Reponse::ok(['message' => 'Commande mise a jour avec succes']);
-        } else {
-            Reponse::erreur('Erreur lors de la mise e jour de la commande', 500);
+        $updates = [];
+        foreach (['client_id', 'montant_total', 'statut_code'] as $champ) {
+            if (array_key_exists($champ, $data)) {
+                $updates[$champ] = $champ === 'statut_code'
+                    ? (string) $data[$champ]
+                    : (int) $data[$champ];
+            }
         }
+        if ($updates === []) {
+            Reponse::erreur('Aucun champ a modifier', 400);
+            return;
+        }
+
+        if (!ReservationModel::modifier((int) $id, $updates)) {
+            Reponse::erreur('Erreur lors de la mise a jour de la commande', 500);
+            return;
+        }
+
+        Reponse::ok(['message' => 'Commande mise a jour avec succes']);
     }
 
     public static function supprimer(string $id): void
@@ -98,5 +99,14 @@ class CommandeControllerV1
         }
 
         Flight::response()->status(204);
+    }
+
+    /**
+     * Format d'erreur v1 impose : un seul message "champ : probleme".
+     */
+    private static function messageErreur(array $erreurs): string
+    {
+        $champ = array_key_first($erreurs);
+        return $champ . ' : ' . $erreurs[$champ];
     }
 }

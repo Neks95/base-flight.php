@@ -279,6 +279,16 @@ class ReservationController extends BaseController
                         'telephone' => $input['telephone'],
                     ]);
                     $data['cree_par_utilisateur_id'] = (int) $_SESSION['user_id'];
+                }
+
+                // Meme regle de validation que l'API (definie dans le modele).
+                foreach (ReservationModel::valider($data, $existing !== null) as $champ => $message) {
+                    $errors[$champ] = ucfirst(str_replace('_', ' ', $champ)) . ' : ' . $message;
+                }
+            }
+
+            if (empty($errors)) {
+                if ($existing === null) {
                     $id = ReservationModel::createAll($data, $lines);
                     $message = 'La réservation a été créée avec succès.';
                 } else {

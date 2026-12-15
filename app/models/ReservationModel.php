@@ -222,6 +222,89 @@ class ReservationModel
         return $stmt->fetchColumn() !== false;
     }
 
+    public static function clientExiste(int $id): bool
+    {
+        $stmt = self::db()->prepare('SELECT 1 FROM clients WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public static function utilisateurExiste(int $id): bool
+    {
+        $stmt = self::db()->prepare('SELECT 1 FROM utilisateurs WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Regle de validation commune au formulaire web et a l'API.
+     * Retourne un tableau champ => message, vide si tout est valide.
+     * En mode partiel (PUT), seuls les champs presents sont verifies.
+     */
+    public static function valider(array $data, bool $partiel = false): array
+    {
+        $erreurs = [];
+        $present = static function (string $champ) use ($data, $partiel): bool {
+            return !$partiel || array_key_exists($champ, $data);
+        };
+
+        if ($present('client_id')) {
+            $clientId = $data['client_id'] ?? null;
+            if (
+                $clientId === null
+                || filter_var($clientId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            ) {
+                $erreurs['client_id'] = 'entier positif attendu';
+            } elseif (!self::clientExiste((int) $clientId)) {
+                $erreurs['client_id'] = 'client inexistant';
+            }
+        }
+
+        if ($present('cree_par_utilisateur_id')) {
+            $utilisateurId = $data['cree_par_utilisateur_id'] ?? null;
+            if (
+                $utilisateurId === null
+                || filter_var($utilisateurId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            ) {
+                $erreurs['cree_par_utilisateur_id'] = 'entier positif attendu';
+            } elseif (!self::utilisateurExiste((int) $utilisateurId)) {
+                $erreurs['cree_par_utilisateur_id'] = 'utilisateur inexistant';
+            }
+        }
+
+        if ($present('montant_total')) {
+            $montant = $data['montant_total'] ?? 0;
+            if (filter_var($montant, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
+                $erreurs['montant_total'] = 'entier positif attendu';
+            }
+        }
+
+        if ($present('statut_code')) {
+            $statut = $data['statut_code'] ?? 'en_attente';
+            if (!is_string($statut) || $statut === '' || !self::statutExiste($statut)) {
+                $erreurs['statut_code'] = 'valeur inconnue';
+            }
+        }
+
+        return $erreurs;
+    }
+
+    /**
+     * Liste paginee et filtrable utilisee par l'API v2.
+     * Sans argument, le comportement reste identique a getAll().
+     */
+    public static function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $filters = $statut !== null && $statut !== '' ? ['status' => $statut] : [];
+        return self::getAll($limite ?? PHP_INT_MAX, max(0, $decalage), '', $filters);
+    }
+
+    public static function compter(?string $statut = null): int
+    {
+        $filters = $statut !== null && $statut !== '' ? ['status' => $statut] : [];
+        return self::countAll('', $filters);
+    }
+
     public static function create(array $data): int
     {
         $data['reference'] = self::generateReference();
@@ -301,6 +384,10 @@ class ReservationModel
         if (array_key_exists('statut_code', $data)) {
             $updates[] = 'statut_code = :statut_code';
             $params['statut_code'] = $data['statut_code'];
+        }
+        if (array_key_exists('client_id', $data)) {
+            $updates[] = 'client_id = :client_id';
+            $params['client_id'] = (int) $data['client_id'];
         }
         if ($updates === []) {
             return false;
