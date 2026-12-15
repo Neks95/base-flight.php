@@ -2,6 +2,7 @@
 namespace api\v1;
 
 use app\models\ReservationModel;
+use api\Reponse;
 
 use Flight;
 
@@ -14,15 +15,13 @@ class CommandeControllerV1
         Flight::json($liste);
     }
 
-    public static function lire(int $id): void
+    public static function lire(string $id): void
     {
-        // TODO : trouver la commande, répondre 200 avec l'objet
-        //        ou 404 si elle n'existe pas (voir partie 3)
-        $commande = ReservationModel::getById($id);
+        $commande = ReservationModel::getById((int) $id);
         if ($commande) {
-            Flight::json([$commande], 200);
+            Reponse::ok($commande);
         } else {
-            Flight::json(['message' => 'Commande non trouvee'], 404);
+            Reponse::erreur('Commande introuvable', 404);
         }
     }
 }
