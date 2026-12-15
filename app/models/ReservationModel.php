@@ -222,17 +222,30 @@ class ReservationModel
         return $stmt->fetchColumn() !== false;
     }
 
-    public static function create(array $data, array $lines): int
+    public static function create(array $data): int
     {
         $data['reference'] = self::generateReference();
+        $data['montant_total'] ??= 0;
+        $data['statut_code'] ??= 'en_attente';
         $stmt = self::db()->prepare(
             'INSERT INTO reservations
                 (reference, client_id, cree_par_utilisateur_id, montant_total, statut_code)
              VALUES
                 (:reference, :client_id, :cree_par_utilisateur_id, :montant_total, :statut_code)'
         );
-        $stmt->execute($data);
-        $id = (int) self::db()->lastInsertId();
+        $stmt->execute([
+            'reference' => $data['reference'],
+            'client_id' => $data['client_id'],
+            'cree_par_utilisateur_id' => $data['cree_par_utilisateur_id'],
+            'montant_total' => $data['montant_total'],
+            'statut_code' => $data['statut_code'],
+        ]);
+        return (int) self::db()->lastInsertId();
+    }
+
+    public static function createAll(array $data, array $lines): int
+    {
+        $id = self::create($data);
         self::insertLines($id, $lines);
         return $id;
     }
@@ -272,6 +285,47 @@ class ReservationModel
         return true;
     }
 
+    public static function modifier(int $id, array $data): bool
+    {
+        $current = self::getById($id);
+        if ($current === null) {
+            return false;
+        }
+
+        $updates = [];
+        $params = ['id' => $id];
+        if (array_key_exists('montant_total', $data)) {
+            $updates[] = 'montant_total = :montant_total';
+            $params['montant_total'] = $data['montant_total'];
+        }
+        if (array_key_exists('statut_code', $data)) {
+            $updates[] = 'statut_code = :statut_code';
+            $params['statut_code'] = $data['statut_code'];
+        }
+        if ($updates === []) {
+            return false;
+        }
+
+        self::db()->prepare(
+            'UPDATE reservations SET ' . implode(', ', $updates) . ' WHERE id = :id AND deleted_at IS NULL'
+        )->execute($params);
+
+        if (isset($data['statut_code']) && $current['statut'] !== $data['statut_code']) {
+            self::db()->prepare(
+                'INSERT INTO historique_statuts_reservation
+                    (reservation_id, ancien_statut_code, nouveau_statut_code, utilisateur_id)
+                 VALUES (:reservation_id, :ancien_statut_code, :nouveau_statut_code, :utilisateur_id)'
+            )->execute([
+                'reservation_id' => $id,
+                'ancien_statut_code' => $current['statut'],
+                'nouveau_statut_code' => $data['statut_code'],
+                'utilisateur_id' => $current['cree_par_utilisateur_id'],
+            ]);
+        }
+
+        return true;
+    }
+
     public static function softDelete(int $id): bool
     {
         $stmt = self::db()->prepare(
@@ -283,9 +337,30 @@ class ReservationModel
 
     public static function hardDelete(int $id): bool
     {
-        $stmt = self::db()->prepare('DELETE FROM reservations WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        return $stmt->rowCount() > 0;
+        $db = self::db();
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $db->prepare('DELETE FROM historique_statuts_reservation WHERE reservation_id = :id')
+                ->execute(['id' => $id]);
+            $stmt = $db->prepare('DELETE FROM reservations WHERE id = :id');
+            $stmt->execute(['id' => $id]);
+            $deleted = $stmt->rowCount() > 0;
+
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+
+            return $deleted;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private static function insertLines(int $reservationId, array $lines): void

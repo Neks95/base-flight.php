@@ -279,7 +279,7 @@ class ReservationController extends BaseController
                         'telephone' => $input['telephone'],
                     ]);
                     $data['cree_par_utilisateur_id'] = (int) $_SESSION['user_id'];
-                    $id = ReservationModel::create($data, $lines);
+                    $id = ReservationModel::createAll($data, $lines);
                     $message = 'La réservation a été créée avec succès.';
                 } else {
                     $id = (int) $existing['id'];
