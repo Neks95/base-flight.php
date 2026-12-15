@@ -6,17 +6,11 @@ namespace app\models;
 
 use PDO;
 use PDOStatement;
+use Flight;
 
 class ReservationModel
 {
-    private PDO $db;
-
-    public function __construct(PDO $db)
-    {
-        $this->db = $db;
-    }
-
-    public function getAll(
+    public static function getAll(
         int $limit = PHP_INT_MAX,
         int $offset = 0,
         string $search = '',
@@ -25,7 +19,7 @@ class ReservationModel
         string $sort = 'reference',
         string $direction = 'desc'
     ): array {
-        [$where, $params] = $this->buildFilters($search, $filters, $ownerId);
+        [$where, $params] = self::buildFilters($search, $filters, $ownerId);
         $sortColumns = [
             'reference' => 'r.reserve_le', 'itineraires' => 'itineraires', 'client' => 'c.nom_complet',
             'nombre_trajets' => 'nombre_trajets', 'montant' => 'r.montant_total', 'statut' => 'sr.libelle',
@@ -54,17 +48,17 @@ class ReservationModel
              LEFT JOIN vehicules v ON v.id = t.vehicule_id'
              . $where .
              ' GROUP BY r.id ORDER BY ' . $sortOrder . ', r.id DESC LIMIT :limit OFFSET :offset';
-        $stmt = $this->db->prepare($sql);
-        $this->bindFilters($stmt, $params);
+        $stmt = self::db()->prepare($sql);
+        self::bindFilters($stmt, $params);
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll(string $search = '', array $filters = [], ?int $ownerId = null): int
+    public static function countAll(string $search = '', array $filters = [], ?int $ownerId = null): int
     {
-        [$where, $params] = $this->buildFilters($search, $filters, $ownerId);
+        [$where, $params] = self::buildFilters($search, $filters, $ownerId);
         $sql = 'SELECT COUNT(DISTINCT r.id)
              FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id
@@ -76,13 +70,13 @@ class ReservationModel
              LEFT JOIN villes va ON va.id = t.ville_arrivee_id
              LEFT JOIN vehicules v ON v.id = t.vehicule_id'
              . $where;
-        $stmt = $this->db->prepare($sql);
-        $this->bindFilters($stmt, $params);
+        $stmt = self::db()->prepare($sql);
+        self::bindFilters($stmt, $params);
         $stmt->execute();
         return (int) $stmt->fetchColumn();
     }
 
-    public function getById(int $id, bool $includeDeleted = false): ?array
+    public static function getById(int $id, bool $includeDeleted = false): ?array
     {
         $sql = 'SELECT r.id, r.reference, r.client_id, r.cree_par_utilisateur_id,
                     r.montant_total, r.statut_code AS statut, sr.libelle AS statut_libelle,
@@ -97,15 +91,15 @@ class ReservationModel
         if (!$includeDeleted) {
             $sql .= ' AND r.deleted_at IS NULL';
         }
-        $stmt = $this->db->prepare($sql . ' LIMIT 1');
+        $stmt = self::db()->prepare($sql . ' LIMIT 1');
         $stmt->execute(['id' => $id]);
         $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
         return $reservation === false ? null : $reservation;
     }
 
-    public function getLines(int $reservationId): array
+    public static function getLines(int $reservationId): array
     {
-        $stmt = $this->db->prepare(
+        $stmt = self::db()->prepare(
             'SELECT lr.id, lr.reservation_id, lr.trajet_id, lr.nombre_places, lr.prix_unitaire,
                     t.date_depart, t.prix_place, t.statut_code AS trajet_statut, t.deleted_at AS trajet_supprime,
                     vd.nom AS ville_depart, va.nom AS ville_arrivee,
@@ -124,9 +118,9 @@ class ReservationModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getStatusHistory(int $reservationId): array
+    public static function getStatusHistory(int $reservationId): array
     {
-        $stmt = $this->db->prepare(
+        $stmt = self::db()->prepare(
             'SELECT h.ancien_statut_code, ancien.libelle AS ancien_statut_libelle,
                     h.nouveau_statut_code, nouveau.libelle AS nouveau_statut_libelle,
                     h.change_le, u.nom_complet AS utilisateur_nom
@@ -141,7 +135,7 @@ class ReservationModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getByTrajetId(int $trajetId, ?int $ownerId = null): array
+    public static function getByTrajetId(int $trajetId, ?int $ownerId = null): array
     {
         $sql = 'SELECT lr.id AS ligne_id, r.id, r.reference, lr.nombre_places, lr.prix_unitaire,
                     (lr.nombre_places * lr.prix_unitaire) AS montant_ligne,
@@ -158,12 +152,12 @@ class ReservationModel
             $params['owner_id'] = $ownerId;
         }
         $sql .= ' ORDER BY r.reserve_le DESC, lr.id';
-        $stmt = $this->db->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getClientsForFilter(?int $ownerId = null): array
+    public static function getClientsForFilter(?int $ownerId = null): array
     {
         $sql = 'SELECT DISTINCT c.id, c.nom_complet
              FROM clients c INNER JOIN reservations r ON r.client_id = c.id
@@ -174,12 +168,12 @@ class ReservationModel
             $params['owner_id'] = $ownerId;
         }
         $sql .= ' ORDER BY c.nom_complet';
-        $stmt = $this->db->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getVehiculesForFilter(?int $ownerId = null): array
+    public static function getVehiculesForFilter(?int $ownerId = null): array
     {
         $sql = 'SELECT DISTINCT v.id, v.immatriculation
              FROM vehicules v
@@ -193,12 +187,12 @@ class ReservationModel
             $params['owner_id'] = $ownerId;
         }
         $sql .= ' ORDER BY v.immatriculation';
-        $stmt = $this->db->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getPlacesReservees(int $trajetId, ?int $excludedReservationId = null): int
+    public static function getPlacesReservees(int $trajetId, ?int $excludedReservationId = null): int
     {
         $sql = "SELECT COALESCE(SUM(lr.nombre_places), 0)
                 FROM lignes_reservation lr
@@ -211,47 +205,47 @@ class ReservationModel
             $sql .= ' AND r.id != :excluded_id';
             $params['excluded_id'] = $excludedReservationId;
         }
-        $stmt = $this->db->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute($params);
         return (int) $stmt->fetchColumn();
     }
 
-    public function getStatuts(): array
+    public static function getStatuts(): array
     {
-        return $this->db->query('SELECT code, libelle FROM statuts_reservation ORDER BY ordre')->fetchAll(PDO::FETCH_ASSOC);
+        return self::db()->query('SELECT code, libelle FROM statuts_reservation ORDER BY ordre')->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function statutExiste(string $code): bool
+    public static function statutExiste(string $code): bool
     {
-        $stmt = $this->db->prepare('SELECT 1 FROM statuts_reservation WHERE code = :code');
+        $stmt = self::db()->prepare('SELECT 1 FROM statuts_reservation WHERE code = :code');
         $stmt->execute(['code' => $code]);
         return $stmt->fetchColumn() !== false;
     }
 
-    public function create(array $data, array $lines): int
+    public static function create(array $data, array $lines): int
     {
-        $data['reference'] = $this->generateReference();
-        $stmt = $this->db->prepare(
+        $data['reference'] = self::generateReference();
+        $stmt = self::db()->prepare(
             'INSERT INTO reservations
                 (reference, client_id, cree_par_utilisateur_id, montant_total, statut_code)
              VALUES
                 (:reference, :client_id, :cree_par_utilisateur_id, :montant_total, :statut_code)'
         );
         $stmt->execute($data);
-        $id = (int) $this->db->lastInsertId();
-        $this->insertLines($id, $lines);
+        $id = (int) self::db()->lastInsertId();
+        self::insertLines($id, $lines);
         return $id;
     }
 
-    public function update(int $id, array $data, array $lines, int $userId): bool
+    public static function update(int $id, array $data, array $lines, int $userId): bool
     {
-        $current = $this->getById($id, true);
+        $current = self::getById($id, true);
         if ($current === null) {
             return false;
         }
 
         $data['id'] = $id;
-        $stmt = $this->db->prepare(
+        $stmt = self::db()->prepare(
             'UPDATE reservations SET
                 montant_total = :montant_total,
                 statut_code = :statut_code
@@ -260,7 +254,7 @@ class ReservationModel
         $stmt->execute($data);
 
         if ($current['statut'] !== $data['statut_code']) {
-            $history = $this->db->prepare(
+            $history = self::db()->prepare(
                 'INSERT INTO historique_statuts_reservation
                     (reservation_id, ancien_statut_code, nouveau_statut_code, utilisateur_id)
                  VALUES (:reservation_id, :ancien_statut_code, :nouveau_statut_code, :utilisateur_id)'
@@ -273,30 +267,30 @@ class ReservationModel
             ]);
         }
 
-        $this->db->prepare('DELETE FROM lignes_reservation WHERE reservation_id = :id')->execute(['id' => $id]);
-        $this->insertLines($id, $lines);
+        self::db()->prepare('DELETE FROM lignes_reservation WHERE reservation_id = :id')->execute(['id' => $id]);
+        self::insertLines($id, $lines);
         return true;
     }
 
-    public function softDelete(int $id): bool
+    public static function softDelete(int $id): bool
     {
-        $stmt = $this->db->prepare(
+        $stmt = self::db()->prepare(
             'UPDATE reservations SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL'
         );
         $stmt->execute(['id' => $id]);
         return $stmt->rowCount() > 0;
     }
 
-    public function hardDelete(int $id): bool
+    public static function hardDelete(int $id): bool
     {
-        $stmt = $this->db->prepare('DELETE FROM reservations WHERE id = :id');
+        $stmt = self::db()->prepare('DELETE FROM reservations WHERE id = :id');
         $stmt->execute(['id' => $id]);
         return $stmt->rowCount() > 0;
     }
 
-    private function insertLines(int $reservationId, array $lines): void
+    private static function insertLines(int $reservationId, array $lines): void
     {
-        $stmt = $this->db->prepare(
+        $stmt = self::db()->prepare(
             'INSERT INTO lignes_reservation (reservation_id, trajet_id, nombre_places, prix_unitaire)
              VALUES (:reservation_id, :trajet_id, :nombre_places, :prix_unitaire)'
         );
@@ -310,7 +304,7 @@ class ReservationModel
         }
     }
 
-    private function buildFilters(string $search, array $filters, ?int $ownerId): array
+    private static function buildFilters(string $search, array $filters, ?int $ownerId): array
     {
         $conditions = ['r.deleted_at IS NULL'];
         $params = [];
@@ -351,7 +345,7 @@ class ReservationModel
         return [' WHERE ' . implode(' AND ', $conditions), $params];
     }
 
-    private function bindFilters(PDOStatement $stmt, array $params): void
+    private static function bindFilters(PDOStatement $stmt, array $params): void
     {
         foreach ($params as $name => $value) {
             $isId = in_array($name, ['owner_id', 'client_id', 'vehicle_id', 'category_id'], true);
@@ -359,8 +353,13 @@ class ReservationModel
         }
     }
 
-    private function generateReference(): string
+    private static function generateReference(): string
     {
         return 'TB-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+    }
+
+    private static function db(): PDO
+    {
+        return Flight::db();
     }
 }

@@ -68,9 +68,8 @@ class TrajetController extends BaseController
 
         $reservations = [];
         if (!empty($_SESSION['user_id'])) {
-            $reservationModel = new ReservationModel(Flight::db());
             $ownerId = $this->isManager() ? null : (int) $_SESSION['user_id'];
-            $reservations = $reservationModel->getByTrajetId((int) $id, $ownerId);
+            $reservations = ReservationModel::getByTrajetId((int) $id, $ownerId);
         }
 
         $this->render('trajet-details', [
@@ -329,7 +328,7 @@ class TrajetController extends BaseController
             $errors['vehicule_id'] = 'Sélectionnez un véhicule actif.';
         } elseif ($trajetId !== null) {
             $capacite = $model->getVehiculeCapacite((int) $vehiculeId);
-            $placesReservees = (new ReservationModel(Flight::db()))->getPlacesReservees($trajetId);
+            $placesReservees = ReservationModel::getPlacesReservees($trajetId);
             if ($capacite !== null && $capacite < $placesReservees) {
                 $errors['vehicule_id'] = 'Ce véhicule possède ' . $capacite . ' place(s), mais ' . $placesReservees . ' sont déjà réservées sur ce trajet.';
             }

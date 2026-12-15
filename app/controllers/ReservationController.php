@@ -19,12 +19,11 @@ class ReservationController extends BaseController
             return;
         }
 
-        $model = new ReservationModel(Flight::db());
         $ownerId = $this->isManager() ? null : (int) $_SESSION['user_id'];
         $search = $this->searchTerm();
-        $clients = $model->getClientsForFilter($ownerId);
-        $vehicles = $model->getVehiculesForFilter($ownerId);
-        $statuts = $model->getStatuts();
+        $clients = ReservationModel::getClientsForFilter($ownerId);
+        $vehicles = ReservationModel::getVehiculesForFilter($ownerId);
+        $statuts = ReservationModel::getStatuts();
         $categories = (new TrajetModel(Flight::db()))->getCategories();
         $filters = [
             'status' => $this->filterValue('status', array_column($statuts, 'code')),
@@ -38,10 +37,10 @@ class ReservationController extends BaseController
             'reference' => 'Référence', 'itineraires' => 'Itinéraires', 'client' => 'Client',
             'nombre_trajets' => 'Lignes / places', 'montant' => 'Montant', 'statut' => 'Statut',
         ], 'reference', 'desc');
-        $pagination = $this->paginationData($model->countAll($search, $filters, $ownerId));
+        $pagination = $this->paginationData(ReservationModel::countAll($search, $filters, $ownerId));
         $this->render('reservations', [
             'page_title' => 'Réservations',
-            'reservations' => $model->getAll($pagination['page_size'], $pagination['offset'], $search, $filters, $ownerId, $sorting['sort'], $sorting['direction']),
+            'reservations' => ReservationModel::getAll($pagination['page_size'], $pagination['offset'], $search, $filters, $ownerId, $sorting['sort'], $sorting['direction']),
             'pagination' => $pagination,
             'search' => $search,
             'filters' => $filters,
@@ -62,8 +61,7 @@ class ReservationController extends BaseController
         if (!$this->requireAuth()) {
             return;
         }
-        $model = new ReservationModel(Flight::db());
-        $reservation = $model->getById((int) $id);
+        $reservation = ReservationModel::getById((int) $id);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -75,8 +73,8 @@ class ReservationController extends BaseController
         $this->render('reservation-details', [
             'page_title' => $reservation['reference'],
             'reservation' => $reservation,
-            'lignes' => $model->getLines((int) $id),
-            'historique_statuts' => $model->getStatusHistory((int) $id),
+            'lignes' => ReservationModel::getLines((int) $id),
+            'historique_statuts' => ReservationModel::getStatusHistory((int) $id),
             'can_modify' => $this->canModify($reservation),
             'breadcrumbs' => [
                 ['label' => 'Réservations', 'url' => '/reservations'],
@@ -117,8 +115,7 @@ class ReservationController extends BaseController
         if (!$this->requireAuth()) {
             return;
         }
-        $model = new ReservationModel(Flight::db());
-        $reservation = $model->getById((int) $id);
+        $reservation = ReservationModel::getById((int) $id);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -128,7 +125,7 @@ class ReservationController extends BaseController
         }
 
         $lines = [];
-        foreach ($model->getLines((int) $id) as $line) {
+        foreach (ReservationModel::getLines((int) $id) as $line) {
             $lines[] = [
                 'trajet_id' => (string) $line['trajet_id'],
                 'nombre_places' => (string) $line['nombre_places'],
@@ -149,7 +146,7 @@ class ReservationController extends BaseController
         if (!$this->requireAuth()) {
             return;
         }
-        $reservation = (new ReservationModel(Flight::db()))->getById((int) $id);
+        $reservation = ReservationModel::getById((int) $id);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -165,8 +162,7 @@ class ReservationController extends BaseController
         if (!$this->requireAuth()) {
             return;
         }
-        $model = new ReservationModel(Flight::db());
-        $reservation = $model->getById((int) $id);
+        $reservation = ReservationModel::getById((int) $id);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -177,7 +173,7 @@ class ReservationController extends BaseController
         $this->render('reservation-supprimer', [
             'page_title' => 'Supprimer la réservation',
             'reservation' => $reservation,
-            'lignes' => $model->getLines((int) $id),
+            'lignes' => ReservationModel::getLines((int) $id),
             'breadcrumbs' => [
                 ['label' => 'Réservations', 'url' => '/reservations'],
                 ['label' => $reservation['reference'], 'url' => '/reservations/' . (int) $id],
@@ -191,8 +187,7 @@ class ReservationController extends BaseController
         if (!$this->requireAuth()) {
             return;
         }
-        $model = new ReservationModel(Flight::db());
-        $reservation = $model->getById((int) $id);
+        $reservation = ReservationModel::getById((int) $id);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -204,14 +199,14 @@ class ReservationController extends BaseController
             $this->render('reservation-supprimer', [
                 'page_title' => 'Supprimer la réservation',
                 'reservation' => $reservation,
-                'lignes' => $model->getLines((int) $id),
+                'lignes' => ReservationModel::getLines((int) $id),
                 'error' => 'Cochez la case de confirmation avant de supprimer.',
             ]);
             return;
         }
 
         try {
-            $model->softDelete((int) $id);
+            ReservationModel::softDelete((int) $id);
             (new AuditLogModel(Flight::db()))->log(
                 (int) $_SESSION['user_id'],
                 'reservation_delete',
@@ -232,8 +227,7 @@ class ReservationController extends BaseController
         if (!$this->requireAdministrator()) {
             return;
         }
-        $model = new ReservationModel(Flight::db());
-        $reservation = $model->getById((int) $id, true);
+        $reservation = ReservationModel::getById((int) $id, true);
         if ($reservation === null) {
             ErrorController::notFound('La réservation demandée est introuvable.');
             return;
@@ -248,7 +242,7 @@ class ReservationController extends BaseController
         }
 
         try {
-            $model->hardDelete((int) $id);
+            ReservationModel::hardDelete((int) $id);
             (new AuditLogModel(Flight::db()))->log(
                 (int) $_SESSION['user_id'],
                 'reservation_delete_permanent',
@@ -268,7 +262,6 @@ class ReservationController extends BaseController
     {
         $db = Flight::db();
         $trajetModel = new TrajetModel($db);
-        $reservationModel = new ReservationModel($db);
         $input = $this->readFormInput();
         $errors = [];
         $transactionActive = false;
@@ -276,7 +269,7 @@ class ReservationController extends BaseController
         try {
             $db->exec('BEGIN IMMEDIATE');
             $transactionActive = true;
-            [$errors, $data, $lines] = $this->validate($input, $trajetModel, $reservationModel, $existing);
+            [$errors, $data, $lines] = $this->validate($input, $trajetModel, $existing);
 
             if (empty($errors)) {
                 if ($existing === null) {
@@ -286,11 +279,11 @@ class ReservationController extends BaseController
                         'telephone' => $input['telephone'],
                     ]);
                     $data['cree_par_utilisateur_id'] = (int) $_SESSION['user_id'];
-                    $id = $reservationModel->create($data, $lines);
+                    $id = ReservationModel::create($data, $lines);
                     $message = 'La réservation a été créée avec succès.';
                 } else {
                     $id = (int) $existing['id'];
-                    $reservationModel->update($id, $data, $lines, (int) $_SESSION['user_id']);
+                    ReservationModel::update($id, $data, $lines, (int) $_SESSION['user_id']);
                     $message = 'La réservation a été modifiée avec succès.';
                 }
                 $db->exec('COMMIT');
@@ -347,7 +340,6 @@ class ReservationController extends BaseController
     private function validate(
         array $input,
         TrajetModel $trajetModel,
-        ReservationModel $reservationModel,
         ?array $existing
     ): array {
         $errors = [];
@@ -358,7 +350,7 @@ class ReservationController extends BaseController
         $existingTripIds = [];
         $existingPrices = [];
         if ($existing !== null) {
-            foreach ($reservationModel->getLines((int) $existing['id']) as $existingLine) {
+            foreach (ReservationModel::getLines((int) $existing['id']) as $existingLine) {
                 $tripId = (int) $existingLine['trajet_id'];
                 $existingTripIds[] = $tripId;
                 $existingPrices[$tripId] = (int) $existingLine['prix_unitaire'];
@@ -397,7 +389,7 @@ class ReservationController extends BaseController
 
             if ($trajet !== null && $places !== false && !isset($lineErrors[$index]['trajet_id'])) {
                 $excludedId = $existing !== null ? (int) $existing['id'] : null;
-                $reserved = $reservationModel->getPlacesReservees((int) $trajet['id'], $excludedId);
+                $reserved = ReservationModel::getPlacesReservees((int) $trajet['id'], $excludedId);
                 $available = (int) $trajet['capacite'] - $reserved;
                 if ((int) $places > $available) {
                     $lineErrors[$index]['nombre_places'] = 'Il reste ' . max(0, $available) . ' place(s) sur ce trajet.';
@@ -424,7 +416,7 @@ class ReservationController extends BaseController
         }
 
         $statut = $this->isManager() ? $input['statut'] : ($existing['statut'] ?? 'en_attente');
-        if (!$reservationModel->statutExiste($statut)) {
+        if (!ReservationModel::statutExiste($statut)) {
             $errors['statut'] = 'Sélectionnez un statut valide.';
         }
         if ($existing !== null && $statut !== $existing['statut']) {
@@ -476,7 +468,7 @@ class ReservationController extends BaseController
             'errors' => $errors,
             'reservation' => $reservation,
             'trajets' => $trajets,
-            'statuts_disponibles' => array_column((new ReservationModel(Flight::db()))->getStatuts(), 'libelle', 'code'),
+            'statuts_disponibles' => array_column(ReservationModel::getStatuts(), 'libelle', 'code'),
             'breadcrumbs' => [
                 ['label' => 'Réservations', 'url' => '/reservations'],
                 ['label' => $reservation === null ? 'Nouvelle réservation' : $reservation['reference']],
